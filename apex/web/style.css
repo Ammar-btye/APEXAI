@@ -3,12 +3,32 @@
 :root {
   color-scheme: dark;
   --ink: #edf4f7;
-  --accent: #66f4ce;
-  --amber: #fcd083;
-  --muted: #a4b6c3;
-  --border: #2a3945;
+  --accent: #f48566;
+  --amber: #fc8b83;
+  --muted: #fcfeff;
+  --border: #060607;
   --mono: ui-monospace, 'SF Mono', monospace;
 }
+[hidden] { display:none !important }
+#waiting { max-width: 720px; margin: clamp(44px,10vh,120px) auto; text-align:center }
+#waiting h1 { margin: 10px 0 14px }
+#reason { font-size:17px }
+.setup { text-align:left; margin-top:38px }
+.setup h2 { color:var(--accent); margin-bottom:10px }
+.setup dl { display:flex; gap:22px; flex-wrap:wrap; padding:18px 0; border-block:1px solid var(--border) }
+.setup dl div:first-child { flex:auto }
+.setup dt { color:var(--muted); font-size:13px }
+.setup dd { margin:6px 0 0; font:600 17px var(--mono); white-space:pre-line }
+.signal { display:flex; justify-content:center; gap:5px; align-items:end; margin-bottom:24px }
+.signal i { width:7px; border-radius:2px; height:12px; background:var(--amber) }
+.signal i:nth-child(2) { height:20px }
+.signal i:nth-child(3) { height:28px; background:#35414d }
+.signal i:last-child { height:36px; background:#35414d }
+#status.connected { color:var(--accent) }
+#clock { font:600 clamp(38px,6vw,68px) var(--mono) }
+progress { width:100%; accent-color:var(--accent) }
+.graph { grid-column:1/-1 }
+.graph canvas { max-height:230px; cursor:default }
 * { box-sizing: border-box }
 body {
   margin: 0;

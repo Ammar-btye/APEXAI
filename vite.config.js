@@ -1,7 +1,12 @@
 import { defineConfig } from 'vite';
-import { raceServer } from './server.js';
+import { bridge } from './apex/bridge.js';
+
+function connect(server) {
+  server.middlewares.use(bridge());
+}
 
 export default defineConfig({
-  build: { rollupOptions: { input: ['index.html', 'apex/web/index.html'] } },
-  plugins: [raceServer()],
+  root: 'apex/web',
+  build: { outDir: '../../dist', emptyOutDir: true },
+  plugins: [{name:'apex-live', configureServer:connect, configurePreviewServer:connect}],
 });

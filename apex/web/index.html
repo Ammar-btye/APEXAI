@@ -3,43 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ApexAI · Interlagos lab</title>
+  <title>ApexAI · Live performance engineer</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <main id="pit-wall">
     <header>
       <b class="brand">APEX<span>AI</span></b>
-      <nav aria-label="Dashboard">
+      <nav hidden id="nav" aria-label="Dashboard">
         <a href="#pit-wall">Pit wall</a>
         <a href="#debrief">History</a>
         <a href="#profile">Driver profile</a>
       </nav>
-      <small class="status">Simulated · 20 Hz source</small>
+      <small class="status" id="status">Offline</small>
     </header>
 
+    <section id="waiting">
+      <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="label">Live performance engineer</div>
+      <h1>No connection established</h1>
+      <p id="reason" role="status">Waiting for F1 25 telemetry from a console or PC.</p>
+      <article class="setup">
+        <h2>Connect F1 25</h2>
+        <p>Connect both devices to the same local network. In the game’s telemetry settings, enable UDP, turn broadcast off and use the settings below.</p>
+        <dl>
+          <div><dt>Destination IP</dt><dd id="addresses">Checking receiver…</dd></div>
+          <div><dt>Port</dt><dd>20777</dd></div>
+          <div><dt>Format</dt><dd>2025</dd></div>
+          <div><dt>Send rate</dt><dd>20 Hz</dd></div>
+        </dl>
+        <p>Start Time Trial or qualifying. Live feedback starts automatically when you drive.</p>
+      </article>
+    </section>
+    <div id="live" hidden>
     <div class="heading">
       <div>
-        <div class="label">Time trial / Performance engineer</div>
-        <h1>Interlagos</h1>
+        <div class="label" id="mode"></div>
+        <h1 id="circuit"></h1>
       </div>
-      <div class="controls">
-        <button id="run">Start replay</button>
-        <button id="finish-lap" title="Process the rest of this lap silently">Finish lap</button>
-        <button id="garage" aria-keyshortcuts="g">Garage · G</button>
-      </div>
+      <button id="garage" aria-keyshortcuts="g">Garage · G</button>
     </div>
-
-    <section class="grid" aria-label="Telemetry replay">
-      <article class="map">
-        <div class="row">
-          <h2>Track position</h2><b id="lap">Lap 1</b>
-        </div>
-        <svg viewBox="0 0 500 310" role="group" aria-label="Interlagos schematic with five test zones"></svg>
-        <div class="legend">
-          <span>Driver</span><span class="amber">Test apex</span><span class="red">Brake zone</span>
-        </div>
-        <p id="marker-info" aria-live="polite"></p>
+    <section class="grid" aria-label="Live telemetry">
+      <article class="telemetry">
+        <div class="row"><h2>Lap timing</h2><b id="lap"></b></div>
+        <strong id="clock"></strong>
+        <progress id="progress" aria-label="Lap distance"></progress>
+        <p id="distance"></p>
+        <h2>Current session · S</h2>
+        <div id="summary"></div>
       </article>
       <article class="telemetry">
         <h2>Car telemetry</h2>
@@ -51,7 +62,7 @@
         <label>Brake input <meter id="brake" min="0" max="1"></meter></label>
         <div class="radio">
           <h2>Engineer</h2>
-          <output id="message">Ready for three scripted laps</output>
+          <output id="message"></output>
         </div>
         <div class="controls">
           <button id="mute" aria-keyshortcuts="m">Enable voice · M</button>
@@ -59,14 +70,13 @@
           <button id="repeat" aria-keyshortcuts="r">Repeat · R</button>
         </div>
       </article>
-      <article>
+      <article class="graph">
         <div class="row">
           <select id="channel" aria-label="Telemetry channel">
             <option value="speedKph">Speed · km/h</option>
             <option value="brake">Brake input · %</option>
             <option value="throttle">Throttle · %</option>
             <option value="gear">Gear</option>
-            <option value="offset">Line offset · m</option>
             <option value="delta">Time delta · s</option>
           </select>
           <div class="legend"><span>Driver</span><span class="gray">Reference</span></div>
@@ -74,10 +84,7 @@
         <canvas width="700" height="160" aria-label="Telemetry comparison over lap distance"></canvas>
         <p id="delta"></p>
       </article>
-      <article>
-        <h2>Current session · S</h2>
-        <div id="summary">No completed laps</div>
-      </article>
+
     </section>
 
     <section id="debrief" aria-labelledby="garage-heading">
@@ -94,7 +101,8 @@
       <div id="garage-view"></div>
       <a href="#pit-wall" class="return">↑ Back to pit wall</a>
     </section>
-    <footer>Offline simulation · Five selected zones. Lap times and targets are scripted. Differences do not establish coaching gains.</footer>
+    <footer>F1 25 · Live player telemetry only. Braking zones are estimated from your laps.</footer>
+    </div>
   </main>
   <script type="module" src="./main.js"></script>
 </body>

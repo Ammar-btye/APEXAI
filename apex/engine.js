@@ -1,7 +1,8 @@
 export function validate(s) {
   if (!s || typeof s.session !== 'string' || !s.session ||
       !Number.isInteger(s.lap) || s.lap < 1 || typeof s.valid !== 'boolean' ||
-      ![s.ms, s.distance, s.speedKph, s.brake, s.throttle, s.offset].every(Number.isFinite) ||
+      ![s.ms, s.distance, s.speedKph, s.brake, s.throttle].every(Number.isFinite) ||
+      !(s.offset === null || Number.isFinite(s.offset)) ||
       s.ms < 0 || s.distance < 0 || s.speedKph < 0 || !Number.isInteger(s.gear) ||
       s.gear < -1 || s.gear > 8 || s.brake < 0 || s.brake > 1 ||
       s.throttle < 0 || s.throttle > 1) throw new TypeError('Invalid telemetry');
@@ -16,7 +17,7 @@ function timing(errors, label, actual, target) {
 // The same distance crossings are used for both the driver and the reference.
 // Linearly interpolate timestamps to avoid comparing different sample positions.
 export function observe(o, z, previous, s) {
-  const start = z.apex - 150;
+  const start = z.start ?? z.apex - 150;
   if (s.distance < start) return;
   if (!previous || previous.lap !== s.lap || s.ms - previous.ms > 150 ||
       s.distance - previous.distance > 10) {
@@ -67,7 +68,8 @@ function assess(z, o, last) {
   const brakeDeltaM = sampled && o.brake != null ? o.brake - z.brakeAt : null;
   const throttleDeltaM = sampled && o.power != null ? o.power - z.powerAt : null;
   const gearDelta = sampled ? o.apex.gear - z.gear : null;
-  const lineDeltaM = sampled ? o.apex.offset - (z.offset ?? 0) : null;
+  const lineDeltaM = sampled && o.apex.offset !== null && z.offset !== null
+    ? o.apex.offset - (z.offset ?? 0) : null;
   if (sampled) {
     timing(errors, 'Braking', o.brake, z.brakeAt);
     timing(errors, 'Throttle', o.power, z.powerAt);

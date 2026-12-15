@@ -76,10 +76,11 @@ export function profile(sessions) {
     ['Throttle timing', /Throttle/],
     ['Apex gear', /Wrong gear/],
     ['Apex line', /Missed apex/],
-  ].map(([name, miss]) => ({
-    name, total: samples.length,
-    matched: samples.filter(c => !c.errors.some(e => miss.test(e))).length,
-  }));
+  ].map(([name, miss]) => {
+    const scored = name === 'Apex line' ? samples.filter(c => c.lineDeltaM !== null) : samples;
+    return { name, total: scored.length,
+      matched: scored.filter(c => !c.errors.some(e => miss.test(e))).length };
+  });
   return {
     sessions: comparable.length, valid: laps.length, metrics,
     recurring: issues(samples).filter(item => item.count > 1),

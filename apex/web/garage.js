@@ -86,7 +86,7 @@ function corners(report) {
         c.zone, ratio(c.clean, c.sampled), difference(c.deltaMs), difference(c.improvementMs),
         ratio(c.followed, c.advised), c.sampled ? c.errors.join(', ') || 'None' : 'No sample',
       ])),
-    node('p', 'A positive mean gap is slower than the reference. A positive gain is faster than the previous valid pass. Cue matches compare inputs with generated targets, including silent replay. These timing differences cannot isolate the effect of advice.'));
+    node('p', 'A positive mean gap is slower than the reference. A positive gain is faster than the previous valid pass. Cue matches track inputs against targets. These timing differences cannot isolate the effect of advice.'));
 }
 
 function repeats(items) {
