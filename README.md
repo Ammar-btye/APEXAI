@@ -34,3 +34,6 @@ Circuit outline: [Tomislav Bacinger / f1-circuits](https://github.com/bacinger/f
 
 Run `npm run dev` and open `/apex/web/` on the printed local URL. The independent
 [Interlagos replay and UDP probe](docs/apexai.md) use the same Node installation.
+The current page uses synthetic data. Once the PS5 bridge is implemented, live
+F1 25 laps will become the authoritative driver history and reference data.
+Fixtures remain limited to offline development and tests.
