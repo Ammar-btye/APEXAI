@@ -1,153 +1,246 @@
-import * as THREE from 'three';
-import circuit from './data/interlagos.json';
 import './style.css';
+import { garage } from './garage.js';
+import { $, all, icon, trackMap, tracks, clock } from './ui.js';
+import { studio } from './studio.js';
+import { createTrack } from './circuit.js';
+import { SPECS } from './physics.js';
+import { runRace, cameras } from './race.js';
 
-const CARS = [
-  { name: 'FORMULA ONE', class: 'F1', note: 'Maximum downforce. Instant response.', color: '#ec5b35', power: 920, mass: 800, grip: 1.42, top: 335, ratios: [3.2, 2.5, 2, 1.65, 1.4, 1.2, 1.04, .91] },
-  { name: 'GT3', class: 'GT3', note: 'Balanced grip. Built for endurance.', color: '#64c9d0', power: 560, mass: 1280, grip: 1.12, top: 275, ratios: [3.1, 2.3, 1.75, 1.4, 1.17, 1] },
-  { name: 'NASCAR', class: 'NASCAR', note: 'Raw power. Heavy through the turns.', color: '#eab455', power: 670, mass: 1540, grip: .94, top: 310, ratios: [2.8, 2.0, 1.5, 1.14, .9] },
-];
-const $ = s => document.querySelector(s);
-const cards = $('#cars');
-let selected = 0;
-function renderCards() {
-  cards.replaceChildren(...CARS.map((car, i) => {
-    const button = document.createElement('button');
-    button.className = `car-card ${selected === i ? 'selected' : ''}`;
-    button.style.setProperty('--car', car.color);
-    button.innerHTML = `<span class="car-number">0${i + 1} <span>↗</span></span><span class="car-icon">${car.class === 'F1' ? '⟿' : car.class === 'GT3' ? '▰' : '⬟'}</span><strong>${car.name}</strong><small>${car.note}</small><span class="car-spec">${car.power} HP <i></i> ${car.mass} KG</span>`;
-    button.addEventListener('click', () => { selected = i; renderCards(); });
-    return button;
-  }));
+const defaults = {
+  f1: ['#ff3820','#13151a','#fff5e2','#202126','#ffcc12','16','APEX','sweep'],
+  gt3: ['#0072ed','#101829','#d7ff3b','#2c3136','#ffffff','71','VECTOR','stripe'],
+  nascar: ['#ffd230','#222329','#ff4224','#1d2028','#ff4624','42','SPARK','split'],
+};
+const fields = ['base','secondary','accent','rims','helmet','number','sponsor','pattern','finish'];
+const classes=Object.keys(defaults);
+const fresh = type => Object.fromEntries(fields.map((key,i)=>[key,defaults[type][i] ?? 'gloss']));
+let saved={};
+try {saved=JSON.parse(localStorage.getItem('apex.profile')) || {};} catch {}
+const prefs={type:'f1',track:'interlagos',laps:3,mode:'trial',transmission:'auto',camera:'Chase',
+  volume:45,muted:false,reference:true,difficulty:'0.83',name:'Driver',designs:{},records:{},liveries:{},...saved};
+for (const type of classes) prefs.liveries[type] = {...fresh(type), ...prefs.liveries[type]};
+function save() {
+  try {localStorage.setItem('apex.profile', JSON.stringify(prefs));return true;} catch {return false;}
 }
-renderCards();
+const canvas=$('#view');
+const loading=$('#loading');
+let preview;
+try { preview=studio(canvas); }
+catch(error) {
+  loading.textContent='WebGL 2 is unavailable. Enable hardware acceleration to load the garage.';
+  throw error;
+}
+for (const el of all('[data-icon]')) el.innerHTML=icon(el.dataset.icon);
+let repaint;
+function updateCar() {
+  const {name,power,mass,top}=SPECS[prefs.type];
+  $('#model').textContent=name;
+  $('#specs').innerHTML=power+' HP <i></i> '+mass+' KG <i></i> '+top+' KM/H';
+  const livery=prefs.liveries[prefs.type];
+  refreshGarage();
+  cancelAnimationFrame(repaint);
+  repaint=requestAnimationFrame(()=>{
+    preview.show(prefs.type,livery);
+    loading.hidden=true;
+  });
+  save();
+}
+const changeCar = diff => {
+  prefs.type=classes[(classes.indexOf(prefs.type)+diff+classes.length)%classes.length];
+  preview.reset();
+  updateCar();
+};
+$('#prev').onclick=()=>changeCar(-1);
+$('#next').onclick=()=>changeCar(1);
+$('#reset-view').onclick=preview.reset;
+function showPage(page) {
+  for (const tab of all('[data-page]')) {
+    const active=tab.dataset.page===page;
+    tab.setAttribute('aria-pressed',active);
+    $('#'+tab.dataset.page).hidden=!active;
+  }
+}
+for (const tab of all('[data-page]')) tab.onclick=()=>showPage(tab.dataset.page);
+for (const el of all('#done,#apply,#logo')) el.onclick=()=>showPage('play');
+function setMode(mode) {
+  prefs.mode=mode;
+  for (const btn of all('[data-mode]')) btn.setAttribute('aria-pressed',btn.dataset.mode===mode);
+  $('#start span').textContent=mode==='online'?'Play online':'Start race';
+  save();
+}
+for (const btn of all('[data-mode]')) btn.onclick=()=>setMode(btn.dataset.mode);
+function updateTrack() {
+  const {name,country,km}=tracks[prefs.track];
+  $('#track-name').textContent=name;
+  $('#track-info').textContent=country+'  ·  '+km+' km';
+  $('#laps').textContent=prefs.laps+(prefs.laps===1?' lap':' laps');
+  trackMap($('#outline'),createTrack(prefs.track));
+  save();
+}
+const modal=$('#modal'),content=$('#content');
+let onDismiss;
+function dismiss() {
+  modal.close();
+  const callback=onDismiss; onDismiss=null;
+  callback?.();
+}
+function dialog(title,html,close) {
+  $('#title').textContent=title;
+  content.innerHTML=html;
+  onDismiss=close;
+  if(!modal.open) modal.showModal();
+}
+modal.oncancel=e=>{e.preventDefault();dismiss();};
+$('#close').onclick=dismiss;
+modal.onclick=e=>{if(e.target===modal && !modal.matches(':hover')) dismiss();};
+$('#venue').onclick=()=>{
+  dialog('Circuit',Object.entries(tracks).map(([id,t])=>
+    `<button class="track-option" data-track="${id}"><svg viewBox="0 0 100 70"></svg><span><b>${t.name}</b><small>${t.country} · ${t.km} km</small></span><i>${id===prefs.track?icon('check'):''}</i></button>`).join(''));
+  for(const el of all('[data-track]')) {
+    trackMap(el.firstElementChild,createTrack(el.dataset.track));
+    el.onclick=()=>{prefs.track=el.dataset.track;updateTrack();dismiss();};
+  }
+};
+$('#laps').onclick=()=>{
+  dialog('Laps',[1,3,5,10,25].map(n=>`<button data-laps="${n}">${n} ${n===1?'lap':'laps'}${prefs.laps===n?icon('check'):''}</button>`).join(''));
+  for(const el of all('[data-laps]')) el.onclick=()=>{prefs.laps=Number(el.dataset.laps);updateTrack();dismiss();};
+};
+$('#controls').onclick=()=>{
+  const keys=[['Accelerate','W / ↑'],['Brake','S / ↓'],['Steer','A D / ← →'],['Shift down / up','Q / E'],['Camera','C'],['Recover car','R'],['Mute','M'],['Race menu','Esc']];
+  dialog('Controls',keys.map(([act,key])=>`<div class="row">${act}<b>${key}</b></div>`).join(''));
+};
 
-const raw = circuit.features[0].geometry.coordinates;
-const lon = raw.map(p => p[0]), lat = raw.map(p => p[1]);
-const midLon = (Math.min(...lon) + Math.max(...lon)) / 2;
-const midLat = (Math.min(...lat) + Math.max(...lat)) / 2;
-const metersLon = 111320 * Math.cos(midLat * Math.PI / 180);
-const points = raw.map(([x, y]) => new THREE.Vector3((x - midLon) * metersLon, 0, -(y - midLat) * 111320));
-const track = new THREE.CatmullRomCurve3(points, true, 'centripetal');
-const trackLength = track.getLength();
-const samples = track.getSpacedPoints(900);
-let renderer, scene, camera, carMesh, roadPoints, run, raf;
-const keys = new Set();
-const clamp = THREE.MathUtils.clamp;
-const format = ms => `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${String(Math.floor(ms % 1000)).padStart(3, '0')}`;
-
-function strip(width, color, height = 0) {
-  const verts = [], indices = [];
-  for (let i = 0; i < samples.length; i++) {
-    const p = samples[i], t = track.getTangentAt(i / (samples.length - 1));
-    const n = new THREE.Vector3(-t.z, 0, t.x);
-    for (const side of [-1, 1]) verts.push(p.x + n.x * width * side, height, p.z + n.z * width * side);
-    if (i) { const a = (i - 1) * 2; indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+const refreshGarage=garage({prefs,save,updateCar,fresh});
+$('#camera').innerHTML=cameras.map(name=>'<option>'+name+'</option>').join('');
+for (const el of all('#settings select,#settings input')) {
+  const key=el.type==='checkbox'?'checked':'value';
+  el[key]=prefs[el.id];
+  el.oninput=()=>{prefs[el.id]=el[key];save();};
+}
+function audioIcon() {
+  $('#sound').innerHTML=icon(prefs.muted?'mute':'sound');
+  $('#sound').setAttribute('aria-label',prefs.muted?'Enable audio':'Mute audio');
+}
+function mute() {prefs.muted=!prefs.muted;audioIcon();save();}
+$('#sound').onclick=mute;
+$('#fullscreen').onclick=async()=>{
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {dialog('Fullscreen','<p>Fullscreen is unavailable in this browser.</p>');}
+};
+let race, socket;
+function disconnect() {
+  if (!socket) return;
+  socket.onclose=socket.onmessage=socket.onopen=null;
+  socket.close();socket=null;
+}
+function home() {
+  race?.dispose();race=null;disconnect();
+  modal.close();onDismiss=null;
+  $('#race').hidden=true;
+  $('#menu').hidden=false;
+  $('#showroom').append(canvas);
+  preview.setActive(true);
+  loading.hidden=true;
+}
+function raceMenu() {
+  race.pause(true);
+  dialog(socket?'Race in progress':'Paused',`<button id="resume">Resume ${icon('go')}</button>
+    <button id="recover">Recover car</button>
+    ${socket?'':'<button id="restart">Restart race</button>'}
+    <button id="exit">Leave race</button>`,()=>race?.pause(false));
+  $('#resume').onclick=dismiss;
+  $('#recover').onclick=()=>{dismiss();race.recover();};
+  if (!socket) $('#restart').onclick=()=>{home();start();};
+  $('#exit').onclick=home;
+}
+function results(drivers,me) {
+  const position=drivers.indexOf(me)+1;
+  dialog('Race complete',`<h3>${drivers.length===1 ? 'Time trial' : 'Position '+position+' / '+drivers.length}</h3>
+    <p>Best lap · ${clock(me.best)}</p><div id="results"></div>
+    ${socket?'':'<button id="again">Race again</button>'}
+    <button id="exit" class="action">Main menu ${icon('go')}</button>`,home);
+  drivers.forEach((d,i)=>{
+    const row=document.createElement('div');
+    row.className='row'+(d===me?' self':'');
+    row.textContent=(i+1)+'   '+d.name;
+    const time=document.createElement('b');
+    time.textContent=d.finished?clock(d.finishTime):'Racing';
+    row.append(time);$('#results').append(row);
+  });
+  if(!socket) $('#again').onclick=()=>{home();start();};
+  $('#exit').onclick=home;
+}
+function start(config=null) {
+  modal.close();onDismiss=null;
+  loading.textContent='Preparing grid';loading.hidden=false;
+  preview.setActive(false);
+  $('#menu').hidden=true;$('#race').hidden=false;
+  $('#world').append(canvas);
+  try {
+    race=runRace({preview,prefs,config,socket,raceMenu,results,mute,save});
+    loading.hidden=true;
+  } catch(error) {
+    home();dialog('Unable to load race','<p>Reload the game and try again.</p>');console.error(error);
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  geo.setIndex(indices); geo.computeVertexNormals();
-  scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 1 })));
 }
-function initScene() {
-  if (renderer) return;
-  const canvas = $('#game');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  scene = new THREE.Scene(); scene.background = new THREE.Color('#1b2a2b');
-  camera = new THREE.PerspectiveCamera(52, 1, 1, 3000);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x35433a, 2.3));
-  const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(100, 300, 80); scene.add(sun);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshStandardMaterial({ color: '#32473d', roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -1; scene.add(ground);
-  strip(17, '#e1ddd1', .01); strip(14, '#252b2e', .04);
-  const lineGeo = new THREE.BoxGeometry(28, .08, 2);
-  const start = track.getPointAt(0), tangent = track.getTangentAt(0);
-  const line = new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-  line.position.copy(start); line.position.y = .11; line.rotation.y = Math.atan2(-tangent.z, tangent.x); scene.add(line);
-  carMesh = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(5, 1.8, 9), new THREE.MeshStandardMaterial({ color: CARS[selected].color, metalness: .35, roughness: .32 }));
-  body.position.y = 1.3; carMesh.add(body);
-  const cockpit = new THREE.Mesh(new THREE.BoxGeometry(3.1, 1.1, 3), new THREE.MeshStandardMaterial({ color: '#10171b', metalness: .4, roughness: .2 }));
-  cockpit.position.set(0, 2.4, -1); carMesh.add(cockpit);
-  for (const x of [-2.7, 2.7]) for (const z of [-3, 3]) {
-    const wheel = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 2.3), new THREE.MeshStandardMaterial({ color: '#0b1011' }));
-    wheel.position.set(x, 1, z); carMesh.add(wheel);
+function online(message='') {
+  disconnect();
+  dialog('Online',`<label>Driver name<input id="driver" maxlength="24"></label>
+    <p id="server-status"></p>
+    <button class="action" id="create">Create room ${icon('go')}</button>
+    <label>Invite code<input id="code" placeholder="6 characters" maxlength="6" autocapitalize="characters"></label>
+    <button id="join">Join room ${icon('go')}</button>`,disconnect);
+  $('#driver').value=prefs.name;$('#server-status').textContent=message;
+  $('#code').oninput=()=>{$('#code').value=$('#code').value.toUpperCase();};
+  $('#code').onkeydown=e=>{if(e.key==='Enter') $('#join').click();};
+  function connect(op) {
+    const code=$('#code').value.trim();
+    if (op==='join' && code.length!==6) {$('#server-status').textContent='Enter the six-character room code.';return;}
+    prefs.name=$('#driver').value.trim()||'Driver';save();
+    const {type,track,laps,name}=prefs;
+    disconnect();
+    const client=socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/race');
+    const timer=setTimeout(()=>{if (socket===client && !client.driverId) online('Server timed out. Try again.');},7500);
+    $('#server-status').textContent='Connecting…';
+    client.onopen=()=>client.send(JSON.stringify({op,code,type,track,laps,name,livery:prefs.liveries[type]}));
+    client.onclose=()=>{
+      clearTimeout(timer);
+      if (race) home();
+      online('Connection lost. Check that the race server is running.');
+    };
+    client.onmessage=event=>{
+      const msg=JSON.parse(event.data);
+      if(msg.op==='error') {online(msg.message);return;}
+      if(msg.op==='start') {start({...msg,id:client.driverId});return;}
+      if(msg.op==='state') {race?.snapshot(msg);return;}
+      if(msg.op!=='lobby') return;
+      clearTimeout(timer);
+      client.driverId=msg.id;
+      const host=msg.host===msg.id;
+      dialog('Room · '+msg.players.length+' / 8',`<h3 id="invite">${msg.code}</h3>
+        <p>${tracks[msg.track].name} · ${SPECS[msg.type].name} · ${msg.laps} lap${msg.laps===1?'':'s'}</p>
+        <div id="drivers"></div>
+        ${host?'<button id="launch" class="action">Start race '+icon('go')+'</button>':'<p>Waiting for the host to start…</p>'}
+        <button id="leave">Leave room</button>`,disconnect);
+      for (const player of msg.players) {
+        const row=document.createElement('div');row.className='row';
+        row.textContent=player.name+(player.id===msg.id?' (you)':'')+(player.id===msg.host?' · Host':'');
+        $('#drivers').append(row);
+      }
+      if(host) $('#launch').onclick=()=>client.send(JSON.stringify({op:'start'}));
+      $('#leave').onclick=dismiss;
+    };
   }
-  scene.add(carMesh);
-  roadPoints = samples.map(p => new THREE.Vector2(p.x, p.z));
-  new ResizeObserver(() => { const box = canvas.getBoundingClientRect(); if (!box.width || !box.height) return; renderer.setSize(box.width, box.height, false); camera.aspect = box.width / box.height; camera.updateProjectionMatrix(); }).observe(canvas);
+  $('#create').onclick=()=>connect('create');
+  $('#join').onclick=()=>connect('join');
 }
-function nearestRoad(pos) {
-  let closest = Infinity, index = 0;
-  for (let i = 0; i < roadPoints.length; i++) { const d = roadPoints[i].distanceToSquared(new THREE.Vector2(pos.x, pos.z)); if (d < closest) { closest = d; index = i; } }
-  return { distance: Math.sqrt(closest), progress: index / (roadPoints.length - 1) };
-}
-function newRun() {
-  initScene();
-  carMesh.children[0].material.color.set(CARS[selected].color);
-  const p = track.getPointAt(.002), t = track.getTangentAt(.002);
-  run = { pos: p.clone(), heading: Math.atan2(t.x, -t.z), speed: 0, gear: 1, rpm: 1000, fuel: 100, tire: 100, lap: 1, lapStart: performance.now(), best: Infinity, last: performance.now(), progress: .002, started: performance.now() + 2800, finished: false };
-  $('#finish').hidden = true; $('#countdown').textContent = '3';
-  cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
-}
-function frame(now) {
-  const dt = Math.min((now - run.last) / 1000, .05); run.last = now;
-  const car = CARS[selected];
-  if (now < run.started) $('#countdown').textContent = String(Math.max(1, Math.ceil((run.started - now) / 1000)));
-  else $('#countdown').textContent = now < run.started + 650 ? 'GO!' : '';
-  if (now >= run.started && !run.finished) {
-    const road = nearestRoad(run.pos);
-    const offroad = road.distance > 17;
-    const throttle = keys.has('w') || keys.has('arrowup');
-    const brake = keys.has('s') || keys.has('arrowdown');
-    const steer = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
-    const speedKmh = run.speed * 3.6;
-    const gearMax = car.top * (run.gear / car.ratios.length) * 1.18;
-    const torque = clamp(1 - Math.abs(run.rpm - 6500) / 7000, .35, 1);
-    const acceleration = throttle ? (car.power / car.mass) * 13 * torque * clamp(1 - speedKmh / Math.max(gearMax, 60), .08, 1) : 0;
-    const drag = .012 * run.speed + .00016 * run.speed ** 2;
-    run.speed = clamp(run.speed + (acceleration - drag - (brake ? 19 : 0) - (offroad ? 5 : 0)) * dt, 0, car.top / 3.6);
-    if (offroad) run.speed = Math.min(run.speed, 32);
-    const turnRate = steer * (run.speed / 18) * .35 * car.grip * (offroad ? .5 : 1) / (1 + run.speed / 80);
-    run.heading += turnRate * dt;
-    run.pos.x += Math.sin(run.heading) * run.speed * dt;
-    run.pos.z -= Math.cos(run.heading) * run.speed * dt;
-    run.rpm = clamp(900 + speedKmh / Math.max(gearMax, 50) * 7600, 900, 9000);
-    run.fuel = Math.max(0, run.fuel - (throttle ? .015 : .003) * dt);
-    run.tire = Math.max(0, run.tire - Math.abs(steer) * run.speed * .00005 * dt);
-    if (road.progress < .08 && run.progress > .88 && now - run.lapStart > 15000) {
-      const lapTime = now - run.lapStart; run.best = Math.min(run.best, lapTime); run.lapStart = now; run.lap++;
-      if (run.lap > 3) { run.finished = true; $('#finish').hidden = false; $('#result').textContent = `BEST LAP ${format(run.best)} · ${car.name}`; }
-    }
-    run.progress = road.progress;
-    $('#surface').textContent = offroad ? 'OFF TRACK · SLOW DOWN' : `TRACK · DRY · FUEL ${Math.round(run.fuel)}%`;
-  }
-  carMesh.position.copy(run.pos); carMesh.rotation.y = -run.heading;
-  const behind = new THREE.Vector3(-Math.sin(run.heading) * 55, 62, Math.cos(run.heading) * 55);
-  camera.position.lerp(run.pos.clone().add(behind), .08);
-  camera.lookAt(run.pos.x, 0, run.pos.z);
-  $('#speed').textContent = String(Math.round(run.speed * 3.6)).padStart(3, '0');
-  $('#gear').textContent = run.gear;
-  $('#rpm').textContent = `${Math.round(run.rpm / 100) * 100} RPM`;
-  $('#lap').textContent = `${Math.min(run.lap, 3)} / 3`;
-  $('#lap-time').textContent = format(Math.max(0, now - run.lapStart));
-  $('#best').textContent = Number.isFinite(run.best) ? format(run.best) : '--:--.---';
-  renderer.render(scene, camera);
-  raf = requestAnimationFrame(frame);
-}
-function showRace() { $('#home').hidden = true; $('#race').hidden = false; newRun(); }
-$('#start').addEventListener('click', showRace);
-$('#again').addEventListener('click', newRun);
-$('#reset').addEventListener('click', newRun);
-$('#back').addEventListener('click', () => { cancelAnimationFrame(raf); keys.clear(); $('#race').hidden = true; $('#home').hidden = false; });
-window.addEventListener('keydown', event => {
-  const key = event.key.toLowerCase();
-  if (['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'].includes(key) && !$('#race').hidden) event.preventDefault();
-  keys.add(key);
-  if (!run || $('#race').hidden || event.repeat) return;
-  if (key === 'e') run.gear = Math.min(CARS[selected].ratios.length, run.gear + 1);
-  if (key === 'q') run.gear = Math.max(1, run.gear - 1);
+$('#start').onclick=()=>prefs.mode==='online'?online():start();
+window.addEventListener('keydown',event=>{
+  if (race || modal.open || event.target.matches('input,select') || event.repeat) return;
+  if (event.key==='ArrowLeft' || event.key==='ArrowRight') changeCar(event.key==='ArrowLeft'?-1:1);
+  if (event.key==='Escape') showPage('play');
+  if (event.key.toLowerCase()==='m') mute();
 });
-window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
-window.addEventListener('blur', () => keys.clear());
+audioIcon();setMode(prefs.mode);updateTrack();updateCar();

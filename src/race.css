@@ -1,0 +1,56 @@
+#race,#world,#hud {position:fixed;inset:0;overflow:hidden}
+#world {background:#aac6d9}
+#world #view {cursor:default}
+#hud {pointer-events:none;color:white;font-size:14px;--margin:clamp(16px,3vw,54px);font-variant-numeric:tabular-nums}
+#hud button {pointer-events:auto;color:white}
+#timing,#race-tools,#map,#gauge,#f1,#notice,#signal,#touch {position:absolute}
+#timing,#race-tools button,#gauge,#f1,#notice {background:#0e1015d9;border-radius:4px}
+#timing {left:var(--margin);top:var(--margin);padding:13px 18px;display:grid;grid-template-columns:auto auto;gap:6px 22px}
+#timing b,#lap {font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+#lap {text-align:right}
+#position {color:#ff765c}
+#time,#best {grid-column:span 2}
+#time {font:600 35px/1 'Barlow Condensed',sans-serif}
+#best {color:#e0e2e7}
+#race-tools {right:var(--margin);top:var(--margin);display:flex;gap:7px}
+#race-tools button {padding:12px}
+#race-tools button:hover {background:var(--red)}
+#pause svg {stroke-width:4}
+#signal {top:23%;left:50%;transform:translateX(-50%);font:var(--display);font-size:clamp(55px,7vw,120px);text-transform:uppercase;text-shadow:0 3px 20px #1119}
+#notice,#f1 {left:50%;transform:translateX(-50%);text-align:center;padding:10px 17px}
+#notice {top:16%;background:#bb2c11e0;white-space:nowrap}
+#notice:empty {display:none}
+#f1 {bottom:var(--margin);font-size:12px;white-space:pre;line-height:1.7}
+#map {bottom:var(--margin);left:var(--margin);filter:drop-shadow(0 2px 6px #10101080)}
+#map svg {width:clamp(145px,18vw,295px);height:auto;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#gauge {bottom:var(--margin);right:var(--margin);width:clamp(188px,15vw,242px);padding:16px}
+#rev-bar {height:6px;background:#ffffff36;overflow:hidden}
+#rev-bar div {height:100%;width:100%;background:#ff5132;transform-origin:left}
+.speed-line {display:flex;align-items:center;gap:8px;margin:8px 0;font:var(--display);font-size:50px}
+#gear {background:var(--red);color:white;padding:3px 10px 6px;font-size:36px;border-radius:3px}
+#speed {margin-left:auto}
+.speed-line small {font:800 11px Manrope;align-self:flex-end;margin-bottom:4px}
+#rpm,#wear {font-size:12px;white-space:pre}
+#wear {color:#c1c4cd;margin-top:4px}
+#touch {display:none}
+@media(pointer:coarse) {
+  #touch {display:flex;left:16px;right:16px;bottom:18px;gap:8px}
+  #touch button {width:clamp(54px,10vw,96px);height:64px;background:#0f1016aa;border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+  #touch button:active {background:var(--red)}
+  #touch [data-key=s] {margin-left:auto}
+  #map,#gauge {bottom:94px}
+  #f1 {display:none}
+}
+@media(max-width:740px),(max-height:500px) {
+  #f1,#camera-btn span {display:none}
+  #timing,#gauge {padding:9px 12px}
+  #timing {gap:3px 10px}
+  #time {font-size:24px}
+  #timing b,#lap,#wear,#rpm {font-size:10px}
+  #gauge {width:145px}
+  #gear {font-size:22px;padding:3px 8px}
+  .speed-line {font-size:32px;margin:4px 0}
+  #map svg {width:120px}
+  #notice {top:36%;font-size:12px}
+  #signal {top:30%}
+}

@@ -1,2 +1,4 @@
 import { defineConfig } from 'vite';
-export default defineConfig({});
+import { raceServer } from './server.js';
+
+export default defineConfig({ plugins: [raceServer()] });

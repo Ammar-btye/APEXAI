@@ -1,2 +1,166 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap');
-:root{font-family:'DM Sans',sans-serif;color:#e8edeb;background:#10171b;font-synthesis:none}*{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid #ef6a45;outline-offset:3px}[hidden]{display:none!important}.app{min-height:100vh}.topbar{height:78px;border-bottom:1px solid #ffffff20;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(22px,4vw,72px)}.brand{text-decoration:none;color:inherit;font:800 25px 'Barlow Condensed',sans-serif;letter-spacing:.06em;display:flex;align-items:center;gap:8px}.brand strong{color:#ef6a45}.mark{background:#ef6a45;color:#10171b;display:grid;place-items:center;width:32px;height:32px;clip-path:polygon(0 0,100% 0,75% 100%,0 100%);margin-right:5px}.build,.eyebrow,.section-title,.small-label,.car-number,.car-spec,.race-top,.track-tag,.gauge>span,.gauge small,.controls,.finish p{font:700 12px 'Barlow Condensed',sans-serif;letter-spacing:.15em}.build{color:#829397}.garage{max-width:1500px;margin:auto;padding:5vw clamp(22px,4vw,72px) 8vw;display:grid;grid-template-columns: .83fr 1.17fr;gap:6vw;align-items:center;min-height:calc(100vh - 78px)}.eyebrow{color:#ef6a45;margin:0 0 24px}.intro h1{font:900 clamp(84px,11vw,174px)/.77 'Barlow Condensed',sans-serif;letter-spacing:-.045em;margin:0;white-space:nowrap}.intro h1 em{font-style:normal;color:#ef6a45}.intro>p:last-child{color:#9babad;line-height:1.7;max-width:340px;margin-top:40px}.section-title{display:flex;justify-content:space-between;color:#9babad;border-bottom:1px solid #ffffff34;padding:0 0 16px}.cars{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.car-card{text-align:left;background:#1b272b;color:inherit;border:1px solid #ffffff18;min-height:310px;padding:19px;display:flex;flex-direction:column;transition:background .2s,border .2s,transform .2s}.car-card:hover{transform:translateY(-4px);background:#253338}.car-card.selected{border-color:var(--car);background:#243135}.car-number{display:flex;justify-content:space-between;color:var(--car)}.car-icon{display:grid;place-items:center;height:125px;color:var(--car);font:900 85px 'Barlow Condensed';transform:skew(-14deg)}.car-card strong{font:800 27px 'Barlow Condensed';letter-spacing:.02em}.car-card small{color:#91a3a5;line-height:1.4;min-height:38px;margin-top:5px}.car-spec{border-top:1px solid #ffffff24;padding-top:14px;margin-top:auto;display:flex;align-items:center;gap:8px}.car-spec i{display:block;width:3px;height:3px;background:var(--car);border-radius:50%}.setup-footer{border-top:1px solid #ffffff34;margin-top:27px;padding-top:25px;display:flex;justify-content:space-between;align-items:center;gap:20px}.setup-footer>div{display:flex;flex-direction:column;gap:5px}.small-label{color:#ef6a45}.setup-footer strong{font:700 22px 'Barlow Condensed'}.setup-footer small{color:#829397}.primary{background:#ef6a45;border:0;color:#10171b;padding:19px 24px;font:800 17px 'Barlow Condensed';letter-spacing:.1em;min-width:190px;display:flex;justify-content:space-between;gap:30px}.primary:hover{background:#ff8969}.race{height:calc(100vh - 78px);min-height:680px;display:flex;flex-direction:column}.race-top{height:56px;padding:0 clamp(22px,4vw,72px);display:flex;align-items:center;justify-content:space-between;color:#a6b4b3}.race-top b{color:#ef6a45}.text-button{border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit}.text-button:hover{color:#ef6a45}.viewport{position:relative;flex:1;min-height:0;background:#1b2a2b;overflow:hidden}.viewport canvas{width:100%;height:100%;display:block}.track-tag{position:absolute;top:24px;left:clamp(22px,4vw,72px);background:#10171bd9;padding:14px 17px}.track-tag span{color:#ef6a45;margin-left:20px}.countdown{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#ef6a45;font:900 15vw 'Barlow Condensed';text-shadow:0 5px 25px #10171b}.finish{position:absolute;inset:0;background:#10171bee;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.finish p{color:#ef6a45}.finish h2{font:900 clamp(52px,8vw,120px)/1 'Barlow Condensed';margin:8px}.finish>span{color:#a6b4b3;margin:12px 0 35px}.telemetry{min-height:132px;display:flex;align-items:stretch;padding:0 clamp(22px,4vw,72px);border-top:2px solid #ef6a45}.gauge{min-width:135px;border-right:1px solid #ffffff20;padding:22px 28px 16px 0;margin-right:28px;display:flex;flex-direction:column}.gauge>span{color:#829397}.gauge strong{font:800 42px/1.15 'Barlow Condensed';white-space:nowrap}.gauge:first-child strong{color:#ef6a45}.gauge small{color:#829397;white-space:nowrap}.controls{display:grid;grid-template-columns:repeat(2,auto);align-content:center;gap:10px 25px;margin-left:auto;color:#ef6a45}.controls span{white-space:nowrap}.controls b{color:#a6b4b3;margin-left:8px}@media(max-width:1100px){.garage{grid-template-columns:1fr;gap:55px}.intro h1{font-size:clamp(80px,16vw,150px)}.controls{display:none}}@media(max-width:650px){.build,.section-title span:last-child{display:none}.garage{padding-top:65px}.cars{grid-template-columns:1fr}.car-card{min-height:130px;display:grid;grid-template-columns:65px 1fr;gap:2px 12px}.car-number{grid-row:1/4;display:block}.car-icon{display:none}.car-card strong{font-size:23px}.car-card small{min-height:0}.car-spec{border:0;padding:0;margin:5px 0 0}.setup-footer{flex-wrap:wrap}.primary{width:100%}.race-top{font-size:10px}.race-top span{display:none}.telemetry{min-height:110px;overflow:auto}.gauge{min-width:105px;margin-right:15px;padding-right:15px}.gauge strong{font-size:32px}}
+@import '@fontsource/barlow-condensed/latin-700-italic.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+@font-face {
+  font-family: Manrope;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+}
+:root {
+  font: 650 15px/1.4 Manrope, Arial, sans-serif;
+  --ink:#151619; --red:#ed3c21; --sub:#686b70; --line:#14181f24;
+  --display:italic 700 1em/.95 'Barlow Condensed',Impact,sans-serif;
+  --side:clamp(36px,5.6vw,125px);
+  --panel:clamp(272px,22vw,385px);
+  background:#eeefee; color:var(--ink);
+}
+* {box-sizing:border-box}
+body,h1,h2 {margin:0}
+button,select,input {color:inherit;font:inherit;cursor:pointer;border:0;background:none;border-radius:0}
+button {display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0;transition:color .16s,background .16s,transform .16s}
+button:hover {color:var(--red)}
+button:disabled {opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible {outline:2px solid var(--red);outline-offset:4px}
+svg,i {display:block;flex:none}
+svg {width:22px;height:22px}
+button:active:not(:disabled) {transform:scale(.98)}
+[hidden] {display:none!important}
+#menu {
+  position:relative;isolation:isolate;display:grid;
+  grid-template-rows:clamp(80px,11vh,130px) 1fr clamp(64px,9.5vh,100px);
+  min-height:100svh;padding:0 var(--side);overflow:hidden;
+  background:radial-gradient(ellipse at 58% 100%,#ffffff88,transparent 55%),
+    linear-gradient(174deg,#f9f9f8 6%,#e5e6e6 45%,#d4d5d6 54%,#e8e9ea 69%,#f4f4f3 98%);
+}
+header,footer,.label-row,.tools,.hints,nav {display:flex;align-items:center;justify-content:space-between}
+header,footer {position:relative;z-index:2}
+header {border-bottom:1px solid var(--line)}
+#logo svg {width:clamp(115px,10vw,172px);height:auto}
+nav {position:absolute;inset:0 auto 0 50%;transform:translateX(-50%);gap:clamp(32px,4vw,68px)}
+nav button {height:100%;position:relative;font-size:16px;font-weight:800;color:#62646a}
+nav [aria-pressed=true] {color:var(--ink)}
+nav [aria-pressed=true]::after {content:'';position:absolute;bottom:-1px;inset-inline:-6px;height:3px;background:var(--red)}
+.tools {gap:18px}
+.tools button,#reset-view,#close {width:32px;height:38px}
+#studio {position:absolute;inset:11% 0 10% calc(var(--side) + var(--panel) + 1.8vw);display:grid;grid-template-rows:1fr auto}
+#stripes {position:absolute;inset:-30% -15% 49% 10%;transform:skewX(-32deg);background:linear-gradient(90deg,transparent 16%,#fff5 16% 22%,transparent 22% 25%,#fff6 25% 37%,transparent 37% 40%,#fff6 40% 71%,transparent 71%);mask-image:linear-gradient(black 10%,#0009 65%,transparent 100%);z-index:-1}
+#showroom {position:absolute;inset:2% 0 14% -1%;min-width:0;min-height:0}
+#view {width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#view:active {cursor:grabbing}
+#car-picker {align-self:end;display:flex;align-items:center;justify-content:center;margin:0 4vw 4vh 0;gap:2.4vw;text-align:center}
+#car-picker button {width:46px;height:46px;border:1px solid #2224;border-radius:50%}
+#car-picker button:hover {border-color:var(--ink);color:white;background:var(--ink)}
+#car-picker button svg {width:18px}
+h1 {font:var(--display);font-size:clamp(34px,3.2vw,62px);text-transform:uppercase;letter-spacing:-.02em}
+#specs {display:flex;justify-content:center;align-items:center;gap:13px;margin-top:11px;color:#5a5b61;font-weight:750;font-size:12px;letter-spacing:.04em;white-space:nowrap}
+#specs i {background:#25283055;width:3px;height:3px;border-radius:50%}
+.sidebar {grid-row:2;z-index:1;align-self:center;width:var(--panel);padding:30px 0}
+h2 {font-weight:800;line-height:18px;letter-spacing:.17em;font-size:12px;text-transform:uppercase;color:var(--sub)}
+#modes {display:grid;margin:clamp(14px,2vh,26px) 0 clamp(35px,6.8vh,88px);gap:4px}
+#modes button {font:var(--display);font-size:clamp(33px,2.95vw,58px);text-transform:uppercase;letter-spacing:-.018em;color:#73757a;justify-content:flex-start;gap:18px;min-height:clamp(54px,7.6vh,90px);white-space:nowrap}
+#modes svg {width:clamp(24px,2vw,38px);height:auto;stroke-width:1.65}
+#modes button:hover,#modes [aria-pressed=true] {color:var(--ink)}
+#modes [aria-pressed=true] svg {color:var(--red);stroke-width:2}
+#modes [aria-pressed=true]::before {content:'';position:absolute;margin-left:-23px;background:var(--red);width:4px;height:1em;transform:skew(-8deg)}
+.label-row button {font-size:13px;font-weight:750}
+#laps::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 2px 0 0}
+#venue,.track-option {display:flex;justify-content:flex-start;gap:16px;text-align:left;width:100%;padding:17px 0;border-block:1px solid var(--line);margin-top:12px}
+#outline,.track-option>svg {fill:none;stroke-linecap:round;stroke-linejoin:round;width:68px;height:47px}
+#venue i,.track-option i {margin-left:auto}
+#venue svg:not(#outline) {width:18px}
+#venue b,.track-option b {font-size:20px;letter-spacing:-.03em;line-height:1.25}
+#venue small,.track-option small {display:block;font-size:12px;color:var(--sub);margin-top:2px}
+.action {background:var(--red);color:white;font:var(--display);font-size:clamp(24px,1.9vw,35px);text-transform:uppercase;letter-spacing:.025em;justify-content:space-between;width:100%;padding:0 24px;height:clamp(58px,7.8vh,84px);margin-top:clamp(22px,3.8vh,48px);border-radius:4px}
+.action:hover {background:#cf3017;color:#fff}
+.action svg {width:27px;height:27px;stroke-width:2.2}
+footer {grid-row:3;border-top:1px solid var(--line);font-size:13px;font-weight:750;color:#44474b}
+.hints {gap:24px}
+.hints span {display:flex;gap:7px;align-items:center}
+.hints svg {width:19px}
+.colors,.pair,#presets {display:flex;gap:12px;margin-top:22px;justify-content:space-between}
+.colors label {flex:1;min-width:0;font-size:11px;text-align:center}
+#garage-tabs {display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);margin-bottom:24px}
+#garage-tabs button {font-weight:800;padding:12px 0;color:var(--sub);border-bottom:3px solid transparent}
+#garage-tabs button[aria-pressed=true] {color:var(--ink);border-color:var(--red)}
+#garage p {font-size:13px;color:var(--sub);line-height:1.55}
+#logo-grid {width:100%;aspect-ratio:4;touch-action:none;cursor:crosshair;image-rendering:pixelated;background:repeating-conic-gradient(#a9abad 0 25%,#c5c7c9 0 50%) 0 / 6.25% 25%}
+#palette {display:flex;gap:7px;margin:12px 0 21px}
+#palette button {height:30px;flex:1;border:1px solid #10111422;border-radius:3px}
+#palette button:first-child {background:linear-gradient(135deg,transparent 47%,var(--red) 47% 52%,transparent 52%)}
+#palette button[aria-pressed=true] {outline:2px solid var(--ink);outline-offset:2px}
+#store {width:100%;background:var(--ink);color:white;padding:12px 8px;border-radius:3px;margin:12px 0}
+#designs {max-height:26vh;overflow:auto}
+#designs div {display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:14px 0;gap:10px}
+#designs button {overflow-wrap:anywhere;text-align:left}
+#designs i {width:36px;height:25px;flex:none;border-radius:2px}
+#designs svg {width:17px}
+#save-status button {color:var(--ink);text-decoration:underline}
+label {display:flex;flex-direction:column;gap:8px;color:#505258;font-size:13px;font-weight:750}
+input,select {background:#ffffff96;border:1px solid #14181f2b;border-radius:4px;color:var(--ink);width:100%;font-size:15px;font-weight:700;padding:10px;min-height:44px}
+input[type=color] {padding:0;height:44px;border:1px solid var(--line);overflow:hidden}
+input::-webkit-color-swatch-wrapper {padding:0}
+input::-webkit-color-swatch {border:none}
+input[type=text],input:not([type]) {cursor:text}
+.pair label {flex:1;min-width:0}
+#garage .pair+.label-row {margin-top:28px}
+#presets {margin-top:12px}
+#presets button {height:36px;flex:1;border-radius:3px;border:1px solid var(--line)}
+#presets button:hover {transform:translateY(-3px)}
+#settings label {margin-top:19px}
+input[type=range],input[type=checkbox] {accent-color:var(--red);margin:0}
+input[type=range] {padding:0;min-height:22px}
+.toggle {flex-direction:row-reverse;justify-content:flex-end;align-items:center}
+input[type=checkbox] {width:17px;min-height:17px}
+dialog {border:0;border-radius:8px;background:#f7f7f6;color:var(--ink);width:min(410px,92vw);padding:24px 30px 32px;box-shadow:0 26px 115px #0e10134d}
+dialog::backdrop {background:#14171caf;backdrop-filter:blur(8px)}
+#content {margin-top:15px}
+#content button:not(.action) {display:flex;width:100%;border-bottom:1px solid var(--line);padding:14px 0;justify-content:space-between}
+#content label {margin:16px 0}
+#content p {font-size:14px;color:var(--sub)}
+#content h3 {font:var(--display);font-size:38px;text-transform:uppercase;margin:16px 0}
+#content .row {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:11px 0;font-size:14px}
+#content .action {margin-top:18px}
+#content .self {color:var(--red)}
+#loading {position:fixed;inset:0;background:#edeeed;display:grid;place-items:center;z-index:10;text-align:center;font-size:16px}
+#loading::before {content:'';position:absolute;top:calc(50% - 40px);width:50px;height:6px;background:var(--red);transform:skewX(-32deg)}
+@media(max-height:720px) and (min-width:801px) {
+  #menu {grid-template-rows:70px 1fr 58px}
+  #modes {margin:8px 0 26px}
+  #modes button {min-height:48px}
+  #venue {padding:12px 0}
+  .sidebar {padding:16px 0}
+  #car-picker {margin-bottom:1vh}
+}
+@media(max-width:960px) { :root {--side:36px;--panel:250px} #specs {gap:9px} }
+@media(max-width:800px) {
+  :root {--side:24px}
+  #menu {grid-template-rows:68px clamp(280px,43svh,470px) 1fr 54px;background:linear-gradient(#fafafa,#dbdcde 34%,#f3f3f3 60%)}
+  #studio {position:relative;grid-row:2;inset:auto;margin:0 calc(-1 * var(--side))}
+  #showroom {inset:0 0 22%}
+  #car-picker {margin:0 0 12px;gap:24px}
+  #car-picker button {width:38px;height:38px}
+  #specs {font-size:11px;margin-top:6px}
+  #logo svg {width:95px}
+  nav {gap:22px}
+  nav button {font-size:14px}
+  .tools {gap:2px}
+  .sidebar {grid-row:3;width:min(100%,480px);justify-self:center;padding:22px 0}
+  #modes {display:flex;gap:10px;justify-content:space-between;margin:12px 0 24px}
+  #modes button {font-size:clamp(18px,4.9vw,27px);gap:6px;min-height:40px}
+  #modes button[aria-pressed=true]::before {display:none}
+  #modes svg {width:19px}
+  #venue {padding:10px 0;margin-top:10px}
+  .action {margin-top:20px;height:54px}
+  footer {grid-row:4}
+  .hints span {display:none}
+}
+@media(max-width:550px) {
+  :root {--side:18px}
+  nav {position:static;transform:none;align-self:stretch;gap:17px}
+  #logo svg {width:74px}
+  .tools button {width:24px}
+  .tools svg {width:18px}
+  #modes button {flex-direction:column;gap:7px}
+  #modes button[aria-pressed=true] {color:var(--red)}
+  #specs {font-size:10px}
+}
+@media(prefers-reduced-motion:reduce) {button {transition:none}}

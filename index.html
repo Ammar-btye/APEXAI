@@ -1,19 +1,144 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#10171b" />
-  <meta name="description" content="Apex Racing — a browser racing simulator prototype." />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#efefed">
+  <link rel="icon" href="/apex.svg">
   <title>Apex Racing</title>
 </head>
 <body>
-  <main class="app">
-    <header class="topbar"><a class="brand" href="#home"><span class="mark">A</span> APEX <strong>RACING</strong></a><span class="build">DRIVING PROTOTYPE · INTERLAGOS</span></header>
-    <section id="home" class="garage">
-      <div class="intro"><p class="eyebrow">YOUR GRID STARTS HERE</p><h1>CHASE THE<br><em>APEX.</em></h1><p>Three racing disciplines. One circuit. Find your line and beat your best lap.</p></div>
-      <div class="setup"><div class="section-title"><span>01 / SELECT YOUR MACHINE</span><span>INTERLAGOS · 4.3 KM</span></div><div class="cars" id="cars"></div><div class="setup-footer"><div><span class="small-label">SESSION</span><strong>Time attack</strong><small>Solo practice · 3 laps</small></div><button id="start" class="primary">START ENGINE <span>↗</span></button></div></div>
+  <main id="menu">
+    <header>
+      <button id="logo" aria-label="Apex Racing home">
+        <svg viewBox="0 0 170 35" aria-hidden="true" fill="currentColor">
+          <path fill="var(--red)" d="M0 32 28 3h12L18 32H0Zm23 0L42 7l6 25H37l-1-6-5 6Z"/>
+          <path fill-rule="evenodd" d="M56 30 74 6h12l3 24h-9l-.3-5H69l-3.4 5Zm17-11h6l-.5-8ZM91 30l6-24h19c5 0 6.6 2.6 5.6 6.6l-1 4c-1.1 4.2-3.4 6-8.4 6H101l-1.8 7.4Zm11.5-13h8.2c1.3 0 1.8-.4 2.1-1.5l.5-2c.3-1.1-.3-1.7-1.5-1.7h-8ZM120 30l6-24h22l-1.6 6h-13.6l-.7 3H144l-1.4 5.5h-11.9l-.9 3.6H144l-1.5 5.9Zm23 0 12-12.8-6-11.2h9.2l3.4 6.8L168 6h9.8l-12.4 12.2 6.3 11.8h-9.4l-3.5-7.1L152 30Z" transform="translate(3) scale(.94 1)"/>
+        </svg>
+      </button>
+      <nav aria-label="Main">
+        <button data-page="play" aria-pressed="true">Play</button>
+        <button data-page="garage">Garage</button>
+        <button data-page="settings">Settings</button>
+      </nav>
+      <div class="tools">
+        <button id="sound" aria-label="Mute audio" data-icon="sound"></button>
+        <button id="fullscreen" aria-label="Toggle fullscreen" data-icon="expand"></button>
+      </div>
+    </header>
+    <section id="studio" aria-label="Vehicle preview">
+      <div id="stripes"></div>
+      <div id="showroom"><canvas id="view" aria-label="Drag to rotate car, scroll to zoom"></canvas></div>
+      <div id="car-picker">
+        <button id="prev" aria-label="Previous car" data-icon="left"></button>
+        <div><h1 id="model"></h1><div id="specs"></div></div>
+        <button id="next" aria-label="Next car" data-icon="right"></button>
+      </div>
     </section>
-    <section id="race" class="race" hidden><div class="race-top"><button id="back" class="text-button">← GARAGE</button><span>INTERLAGOS <b> / </b> TIME ATTACK</span><button id="reset" class="text-button">RESET RUN ↻</button></div><div class="viewport"><canvas id="game" aria-label="Racing circuit and car"></canvas><div class="track-tag">AUTÓDROMO JOSÉ CARLOS PACE <span>↗</span></div><div id="countdown" class="countdown"></div><div id="finish" class="finish" hidden><p>SESSION COMPLETE</p><h2>CHECKERED FLAG.</h2><span id="result"></span><button id="again" class="primary">RACE AGAIN ↗</button></div></div><div class="telemetry"><div class="gauge"><span>SPEED</span><strong id="speed">000</strong><small>KM/H</small></div><div class="gauge"><span>GEAR</span><strong id="gear">N</strong><small id="rpm">0000 RPM</small></div><div class="gauge"><span>LAP</span><strong id="lap">1 / 3</strong><small id="lap-time">00:00.000</small></div><div class="gauge"><span>BEST LAP</span><strong id="best">--:--.---</strong><small id="surface">TRACK · DRY</small></div><div class="controls"><span>W / ↑ <b>THROTTLE</b></span><span>S / ↓ <b>BRAKE</b></span><span>A D / ← → <b>STEER</b></span><span>Q / E <b>SHIFT</b></span></div></div></section>
-  </main><script type="module" src="/src/main.js"></script>
-</body></html>
+    <div class="sidebar">
+      <section id="play">
+        <h2>Race mode</h2>
+        <div id="modes">
+          <button data-mode="trial" aria-pressed="true"><i data-icon="timer"></i>Time trial</button>
+          <button data-mode="cpu"><i data-icon="cpu"></i>Vs computer</button>
+          <button data-mode="online"><i data-icon="globe"></i>Online</button>
+        </div>
+        <div class="label-row"><h2>Circuit</h2><button id="laps" aria-label="Change lap count">3 laps</button></div>
+        <button id="venue" aria-label="Choose circuit">
+          <svg id="outline" viewBox="0 0 100 70"></svg>
+          <span><b id="track-name"></b><small id="track-info"></small></span>
+          <i data-icon="down"></i>
+        </button>
+        <button class="action" id="start"><span>Start race</span><i data-icon="go"></i></button>
+      </section>
+      <section id="garage" hidden>
+        <div id="garage-tabs">
+          <button data-panel="paint" aria-pressed="true">Paint</button>
+          <button data-panel="decals">Decals</button>
+          <button data-panel="art">Logo</button>
+          <button data-panel="library">Saved</button>
+        </div>
+        <div id="paint">
+          <div class="label-row"><h2>Livery</h2><button id="restore">Reset paint</button></div>
+          <div id="paints" class="colors"></div>
+          <div class="pair">
+            <label>Pattern<select id="pattern"><option>Sweep</option><option>Stripe</option><option>Split</option><option>Plain</option></select></label>
+            <label>Finish<select id="finish"><option>Gloss</option><option>Metallic</option><option>Matte</option></select></label>
+          </div>
+          <div class="pair">
+            <label>Number<input id="number" inputmode="numeric" maxlength="3"></label>
+            <label>Sponsor<input id="sponsor" maxlength="16"></label>
+          </div>
+          <div class="label-row"><h2>Paint schemes</h2></div>
+          <div id="presets"></div>
+        </div>
+        <div id="decals" hidden>
+          <div class="label-row"><h2>Lettering</h2><button id="auto-ink">Auto colors</button></div>
+          <div class="colors">
+            <label>Number<input type="color" id="numberColor"></label>
+            <label>Sponsors<input type="color" id="textColor"></label>
+            <label>Tires<input type="color" id="tireColor"></label>
+          </div>
+          <div class="pair">
+            <label>Number style<select id="numberStyle"><option>Sport</option><option>Block</option><option>Outline</option></select></label>
+            <label>Badge<input id="badge" maxlength="3"></label>
+          </div>
+          <div class="pair">
+            <label>Partner<input id="partner" maxlength="16"></label>
+            <label>Tire brand<input id="tyreBrand" maxlength="10"></label>
+          </div>
+        </div>
+        <div id="art" hidden>
+          <div class="label-row"><h2>Sponsor logo</h2><button id="clear-logo">Use text</button></div>
+          <p>Draw a logo or import an image to replace your main sponsor text.</p>
+          <canvas id="logo-grid" width="64" height="16" aria-label="Draw a sponsor logo"></canvas>
+          <div id="palette"></div>
+          <input hidden type="file" id="import-logo" accept="image/png,image/jpeg,image/webp">
+          <div class="label-row"><button id="upload">Import image</button><button id="undo">Undo</button></div>
+          <p id="art-status" role="status"></p>
+        </div>
+        <div id="library" hidden>
+          <label>Livery name<input id="design-name" placeholder="My design" maxlength="30"></label>
+          <button id="store">Save current design</button>
+          <div id="designs"></div>
+          <p id="save-status" role="status"></p>
+        </div>
+        <button id="done" class="action">Done <i data-icon="check"></i></button>
+      </section>
+      <section id="settings" hidden>
+        <h2>Race settings</h2>
+        <label>Transmission<select id="transmission"><option value="auto">Automatic</option><option value="manual">Manual</option></select></label>
+        <label>Camera<select id="camera"></select></label>
+        <label>AI pace<select id="difficulty"><option value="0.68">Club</option><option value="0.83">Sport</option><option value="1">Pro</option></select></label>
+        <label>Engine volume<input type="range" min="0" max="100" id="volume"></label>
+        <label class="toggle">OpenF1 reference in F1 time trials<input type="checkbox" id="reference"></label>
+        <button class="action" id="apply">Done <i data-icon="check"></i></button>
+      </section>
+    </div>
+    <footer>
+      <button id="controls"><i data-icon="keyboard"></i>Controls</button>
+      <div class="hints"><span><i data-icon="rotate"></i>Rotate</span><span><i data-icon="zoom"></i>Zoom</span><button id="reset-view" aria-label="Reset view" data-icon="reset"></button></div>
+    </footer>
+  </main>
+  <section id="race" hidden aria-label="Race">
+    <div id="world"></div>
+    <div id="hud">
+      <div id="timing"><b id="position"></b><span id="lap"></span><strong id="time"></strong><small id="best"></small></div>
+      <div id="race-tools"><button id="camera-btn"><i data-icon="camera"></i><span></span></button><button id="pause" aria-label="Race menu" data-icon="pause"></button></div>
+      <div id="signal"></div>
+      <div id="notice"></div>
+      <div id="map"><svg viewBox="0 0 230 170" aria-label="Live track map"></svg></div>
+      <div id="gauge">
+        <div id="rev-bar"><div></div></div>
+        <div class="speed-line"><b id="gear"></b><strong id="speed"></strong><small>KM/H</small></div>
+        <div id="rpm"></div><div id="wear"></div>
+      </div>
+      <div id="f1"></div>
+      <div id="touch"><button data-key="a" aria-label="Steer left" data-icon="left"></button><button data-key="d" aria-label="Steer right" data-icon="right"></button><button data-key="s">Brake</button><button data-key="w">Gas</button></div>
+    </div>
+  </section>
+  <dialog id="modal"><div class="label-row"><h2 id="title"></h2><button aria-label="Close" id="close" data-icon="close"></button></div><div id="content"></div></dialog>
+  <div id="loading" role="status">Preparing garage</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
