@@ -1,47 +1,19 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f4f3ee" />
-    <meta name="description" content="Explore the current Formula 1 circuit and driver championship standings." />
-    <title>Everyone</title>
-  </head>
-  <body>
-    <main>
-      <section class="intro" aria-label="Welcome">
-        <h1>Everyone</h1>
-        <a class="scroll-cue" href="#track" aria-label="Explore the current track">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" /></svg>
-        </a>
-      </section>
-      <section id="track" class="track" aria-label="Current track: Interlagos, São Paulo">
-        <canvas tabindex="0" role="img" aria-label="Interactive 3D Interlagos circuit. Drag to rotate, scroll or pinch to zoom, use arrow keys to rotate, plus and minus to zoom, or Home to reset."></canvas>
-        <button class="reset" aria-label="Reset track view">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 8a8 8 0 1 1-1 7M5 3v5h5" /></svg>
-        </button>
-      </section>
-      <section class="standings" aria-labelledby="standings-title">
-        <header class="standings-header">
-          <div>
-            <p class="eyebrow">Formula 1 · World Championship</p>
-            <h2 id="standings-title">Driver standings</h2>
-          </div>
-          <p id="standings-season" class="standings-season"></p>
-        </header>
-        <p id="standings-status" class="standings-status" role="status">Loading standings…</p>
-        <button id="standings-retry" class="standings-retry" hidden>Retry</button>
-        <div id="standings-table-wrap" class="standings-table-wrap" hidden>
-          <table>
-            <caption class="sr-only">Formula 1 driver championship standings</caption>
-            <thead><tr><th scope="col">Pos</th><th scope="col">Driver</th><th scope="col">Team</th><th scope="col" class="numeric">Wins</th><th scope="col" class="numeric">Points</th></tr></thead>
-            <tbody id="standings-body"></tbody>
-          </table>
-        </div>
-        <p class="standings-source">Latest published standings · <a href="https://jolpi.ca/" target="_blank" rel="noreferrer">Jolpica F1</a></p>
-      </section>
-    </main>
-    <script type="module" src="/src/standings.js"></script>
-    <script type="module" src="/src/main.js"></script>
-  </body>
-</html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#10171b" />
+  <meta name="description" content="Apex Racing — a browser racing simulator prototype." />
+  <title>Apex Racing</title>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar"><a class="brand" href="#home"><span class="mark">A</span> APEX <strong>RACING</strong></a><span class="build">DRIVING PROTOTYPE · INTERLAGOS</span></header>
+    <section id="home" class="garage">
+      <div class="intro"><p class="eyebrow">YOUR GRID STARTS HERE</p><h1>CHASE THE<br><em>APEX.</em></h1><p>Three racing disciplines. One circuit. Find your line and beat your best lap.</p></div>
+      <div class="setup"><div class="section-title"><span>01 / SELECT YOUR MACHINE</span><span>INTERLAGOS · 4.3 KM</span></div><div class="cars" id="cars"></div><div class="setup-footer"><div><span class="small-label">SESSION</span><strong>Time attack</strong><small>Solo practice · 3 laps</small></div><button id="start" class="primary">START ENGINE <span>↗</span></button></div></div>
+    </section>
+    <section id="race" class="race" hidden><div class="race-top"><button id="back" class="text-button">← GARAGE</button><span>INTERLAGOS <b> / </b> TIME ATTACK</span><button id="reset" class="text-button">RESET RUN ↻</button></div><div class="viewport"><canvas id="game" aria-label="Racing circuit and car"></canvas><div class="track-tag">AUTÓDROMO JOSÉ CARLOS PACE <span>↗</span></div><div id="countdown" class="countdown"></div><div id="finish" class="finish" hidden><p>SESSION COMPLETE</p><h2>CHECKERED FLAG.</h2><span id="result"></span><button id="again" class="primary">RACE AGAIN ↗</button></div></div><div class="telemetry"><div class="gauge"><span>SPEED</span><strong id="speed">000</strong><small>KM/H</small></div><div class="gauge"><span>GEAR</span><strong id="gear">N</strong><small id="rpm">0000 RPM</small></div><div class="gauge"><span>LAP</span><strong id="lap">1 / 3</strong><small id="lap-time">00:00.000</small></div><div class="gauge"><span>BEST LAP</span><strong id="best">--:--.---</strong><small id="surface">TRACK · DRY</small></div><div class="controls"><span>W / ↑ <b>THROTTLE</b></span><span>S / ↓ <b>BRAKE</b></span><span>A D / ← → <b>STEER</b></span><span>Q / E <b>SHIFT</b></span></div></div></section>
+  </main><script type="module" src="/src/main.js"></script>
+</body></html>
