@@ -5,8 +5,12 @@ import test from 'node:test';
 import { WebSocket } from 'ws';
 import { raceServer } from '../server.js';
 
-function client(url, sockets, options) {
+function client(url, sockets, options, serverEnds) {
   const socket = new WebSocket(url, options);
+  let serverClosed;
+  socket.on('upgrade', response => {
+    serverClosed = serverEnds.get(response.socket.localPort);
+  });
   sockets.push(socket);
   const queue = [];
   const listeners = new Set();
@@ -43,7 +47,8 @@ function client(url, sockets, options) {
     async close() {
       const closed = once(socket, 'close');
       socket.close();
-      await closed;
+      // The local close event can precede room cleanup on the server.
+      await Promise.all([closed, serverClosed]);
     },
   };
 }
@@ -53,6 +58,10 @@ async function fixture(t, hook) {
   const httpServer = createServer();
   const configured = raceServer();
   configured[hook]({ httpServer });
+  const serverEnds = new Map();
+  httpServer.on('upgrade', (_, socket) => {
+    serverEnds.set(socket.remotePort, new Promise(resolve => socket.once('close', resolve)));
+  });
   httpServer.listen(0, '127.0.0.1');
   await once(httpServer, 'listening');
   t.after(async () => {
@@ -61,8 +70,8 @@ async function fixture(t, hook) {
   });
   const authority = `127.0.0.1:${httpServer.address().port}`;
   return {
-    open: () => client(`ws://${authority}/race`, sockets, { origin: `http://${authority}` }).ready(),
-    wrongOrigin: () => client(`ws://${authority}/race`, sockets, { origin: 'https://example.com' }).ready(),
+    open: () => client(`ws://${authority}/race`, sockets, { origin: `http://${authority}` }, serverEnds).ready(),
+    wrongOrigin: () => client(`ws://${authority}/race`, sockets, { origin: 'https://example.com' }, serverEnds).ready(),
   };
 }
 

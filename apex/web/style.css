@@ -1,0 +1,170 @@
+@import '@fontsource-variable/manrope';
+
+:root {
+  color-scheme: dark;
+  --ink: #edf4f7;
+  --accent: #66f4ce;
+  --amber: #fcd083;
+  --muted: #a4b6c3;
+  --border: #2a3945;
+  --mono: ui-monospace, 'SF Mono', monospace;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: #0a1016;
+  color: var(--ink);
+  font: 15px/1.5 'Manrope Variable', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+main { width: min(1180px, 94%); margin: auto }
+header, nav, .heading, .controls, .row, .legend, .readings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+header { padding: 22px 0; border-bottom: 1px solid var(--border); gap: 32px }
+.brand { font: italic 900 24px/1 sans-serif; letter-spacing: -.06em }
+.brand::before {
+  content: '';
+  display: inline-block;
+  height: .7em;
+  width: .24em;
+  border-inline: .16em solid var(--accent);
+  transform: skew(-25deg);
+  margin-right: .3em;
+}
+.brand span, .return, output, #lap { color: var(--accent) }
+nav { gap: 24px }
+a { color: var(--muted); font-size: 14px; font-weight: 650; text-decoration: none }
+a:hover { color: var(--accent); text-decoration: underline }
+h1, h2, h3, p { margin: 0 }
+.label, .status, article h2, h3, th, .stat dt {
+  font: 600 12px/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  color: var(--muted);
+}
+.status { margin-left: auto; color: var(--amber) }
+.status::before, .legend span::before {
+  content: '';
+  display: inline-block;
+  background: currentColor;
+  margin-right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 100%;
+}
+.heading, .row { justify-content: space-between }
+.heading { margin: 30px 0 18px }
+h1, #garage-heading { font-size: clamp(32px, 4vw, 46px); letter-spacing: -.055em; line-height: 1.2 }
+#garage-heading { font-size: 34px }
+#garage-heading:focus { outline: none }
+.controls { gap: 8px }
+button, select {
+  border: 1px solid #384b59;
+  border-radius: 7px;
+  padding: 11px 16px;
+  background: #19252f;
+  color: var(--ink);
+  font: 700 14px/1.4 'Manrope Variable', sans-serif;
+  cursor: pointer;
+}
+button:hover, select:hover { border-color: var(--accent) }
+button:disabled { opacity: .45; cursor: default }
+#run { background: var(--accent); border-color: transparent; color: #062621 }
+#run:hover { background: #a4ffe7 }
+.grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px }
+article {
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--border);
+  background: #121b24;
+  border-radius: 12px;
+  min-width: 0;
+}
+.map {
+  background: radial-gradient(#293b47 .9px, transparent 1px) 0 0 / 18px 18px, #101a23;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+svg, canvas { width: 100%; display: block }
+svg { max-height: 300px }
+#car { filter: drop-shadow(0 0 6px #66f4ceb0) }
+canvas {
+  margin: 18px 0 10px;
+  cursor: crosshair;
+}
+.legend { font-size: 13px; color: var(--accent); font-weight: 650 }
+.amber { color: var(--amber) }
+.gray { color: var(--muted) }
+.legend .gray::before { background: #8594a1 }
+.telemetry { display: flex; flex-direction: column; gap: 10px }
+.telemetry label { display: grid; grid-template-columns: 104px 1fr; align-items: center }
+.readings { gap: 32px; color: var(--muted) }
+.readings strong { font-size: clamp(42px, 5vw, 60px); color: var(--ink); letter-spacing: -.045em; line-height: 1.1 }
+meter { width: 100%; height: 20px }
+meter::-webkit-meter-bar { background: #263642; border: none }
+meter::-webkit-meter-optimum-value { background: var(--accent) }
+#brake::-webkit-meter-optimum-value { background: #ff886f }
+meter::-moz-meter-bar { background: var(--accent) }
+#brake::-moz-meter-bar { background: #ff886f }
+.radio { margin-top: auto; padding: 16px 0 4px; border-top: 1px solid var(--border) }
+output { display: block; font-size: 21px; line-height: 1.3; font-weight: 750; min-height: 2.6em; margin-top: 5px }
+.telemetry button { padding: 10px; font-size: 13px; flex: auto }
+#summary { white-space: pre-line; line-height: 1.8; margin-top: 14px }
+#debrief { margin-top: 34px; border-top: 1px solid var(--border) }
+.picker { display: grid; gap: 4px; max-width: 100%; font-size: 13px; color: var(--muted) }
+select { min-width: 0; width: 100% }
+#storage-status:empty { display: none }
+#storage-status { margin-bottom: 12px }
+#garage-view > article > p:first-child { margin-bottom: 14px }
+#garage-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px }
+.stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(160px,100%),1fr)); gap: 18px; margin: 0 }
+.stat dd { margin: 3px 0 0; font-size: 23px; font-weight: 750; letter-spacing: -.02em }
+.stat:first-child dd { color: var(--accent) }
+#garage-view h2 { margin-bottom: 12px }
+#garage-view h3 { margin: 20px 0 8px }
+p, footer { font-size: 14px; color: var(--muted) }
+ol, ul { padding-left: 1.4em; margin: 10px 0 0 }
+li + li { margin-top: 7px }
+li::marker { color: var(--accent) }
+.table-scroll { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; text-align: left }
+th, td { font-size: 14px; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--border); white-space: nowrap }
+th { font-size: 11px }
+td:last-child { padding-right: 0; white-space: normal; min-width: 100px }
+.table-scroll + p, .stats + p { margin-top: 12px }
+details { margin-top: 12px }
+summary { color: var(--accent); cursor: pointer; font-weight: 650 }
+.metric { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 14px }
+.metric span { flex: 1 }
+.metric meter { width: 38% }
+#profile { scroll-margin-top: 20px }
+.return { display: inline-block; margin: 24px 0 }
+footer { border-top: 1px solid var(--border); padding: 18px 0 30px }
+@media (max-width: 850px) {
+  .grid { grid-template-columns: 1fr }
+  header { gap: 16px }
+  nav { order: 1; width: 100% }
+  .map svg { max-height: 245px }
+  .radio { margin-top: 6px }
+  output { min-height: 1.4em }
+}
+@media (max-width: 520px) {
+  header { padding: 16px 0 }
+  .status { font-size: 10px; letter-spacing: .03em }
+  .heading { margin-top: 20px }
+  .controls { width: 100%; gap: 5px }
+  .controls button { padding: 11px 7px; font-size: 12px; flex: auto }
+  .stats { grid-template-columns: repeat(2,1fr) }
+  .stat dd { font-size: 20px }
+  .picker { width: 100% }
+  .metric meter { width: 28% }
+}
+#channel { width: auto; padding: 7px 10px }
+#marker-info { margin-top: 10px }
+.red { color: #ff886f }
+svg [tabindex] { cursor: pointer }
+svg [tabindex]:focus { outline: 2px solid var(--accent) }

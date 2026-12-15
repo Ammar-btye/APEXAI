@@ -29,3 +29,8 @@ Open the URL printed by Vite. Run `npm run build` to create a static build.
 This is a playable, single-player browser prototype. It includes a 3D circuit, three vehicle setups, simple acceleration, drag, braking, steering and off-track effects, manual shifting, fuel and tire readouts, lap timing, and a best-lap result. The handling model is written in JavaScript and is not yet a validated vehicle simulation. WebAssembly physics, multiplayer lobbies and authoritative servers, collision and weight-transfer simulation, weather, sectors, and leaderboards remain planned features.
 
 Circuit outline: [Tomislav Bacinger / f1-circuits](https://github.com/bacinger/f1-circuits), MIT license; see `licenses/f1-circuits.txt`.
+
+## ApexAI engineering prototype
+
+Run `npm run dev` and open `/apex/web/` on the printed local URL. The independent
+[Interlagos replay and UDP probe](docs/apexai.md) use the same Node installation.
