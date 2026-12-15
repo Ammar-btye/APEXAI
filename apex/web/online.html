@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ApexAI · Online preview</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="preview">
+  <main>
+    <header class="mast">
+      <a class="brand" href="/" aria-label="ApexAI home"><svg viewBox="0 0 67 36" aria-hidden="true"><path fill="currentColor" d="M0 34 27 2h12L12 34zm19 0L44 2h10l12 32H39l7-9h5l-3-9-15 18z"/></svg>APEX<span>AI</span></a>
+      <a class="page-link" href="/"><span aria-hidden="true">←</span> Offline page</a>
+    </header>
+    <section class="track-head">
+      <h1>Online <span>preview</span></h1>
+      <div class="track-picker">
+        <div class="location">
+          <span class="flag" id="flag"></span>
+          <div><small id="country"></small><strong id="venue"></strong></div>
+        </div>
+        <select id="track-select" aria-label="Preview a circuit"></select>
+      </div>
+      <button id="engineer" aria-controls="radio-panel" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></svg>AI Engineer
+        </button>
+    </section>
+    <section class="track-map" aria-labelledby="map-title">
+        <div class="map-meta">
+          <h2 id="map-title">Circuit map</h2>
+          <p id="track-detail"></p>
+        </div>
+        <svg id="outline" role="img" aria-label="Circuit layout"></svg>
+        <div class="key"><i></i>Start / finish</div>
+        <a class="credits" href="/credits.txt" target="_blank" rel="noopener">Map credits</a>
+      </section>
+    <section class="lap-panel">
+      <div class="timing-head">
+        <h2>Lap times</h2>
+        <p>Preview only · No telemetry</p>
+      </div>
+      <dl class="lap-values">
+        <div><dt>Current lap</dt><dd>–:––.–––</dd></div>
+        <div><dt>Last lap</dt><dd>–:––.–––</dd></div>
+        <div><dt>Session best</dt><dd>–:––.–––</dd></div>
+      </dl>
+    </section>
+  </main>
+  <script type="module" src="./preview.js"></script>
+</body>
+</html>

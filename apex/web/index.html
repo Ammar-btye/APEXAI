@@ -8,47 +8,87 @@
 </head>
 <body>
   <main id="pit-wall">
-    <header>
-      <b class="brand">APEX<span>AI</span></b>
+    <header class="mast">
+      <a class="brand" href="/" aria-label="ApexAI home"><svg viewBox="0 0 67 36" aria-hidden="true"><path fill="currentColor" d="M0 34 27 2h12L12 34zm19 0L44 2h10l12 32H39l7-9h5l-3-9-15 18z"/></svg>APEX<span>AI</span></a>
+      <small class="status" id="status">Offline</small>
+      <a class="page-link" href="/online.html" id="preview-link">Online preview <span aria-hidden="true">↗</span></a>
       <nav hidden id="nav" aria-label="Dashboard">
         <a href="#pit-wall">Pit wall</a>
         <a href="#debrief">History</a>
         <a href="#profile">Driver profile</a>
       </nav>
-      <small class="status" id="status">Offline</small>
     </header>
 
     <section id="waiting">
-      <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div class="label">Live performance engineer</div>
-      <h1>No connection established</h1>
-      <p id="reason" role="status">Waiting for F1 25 telemetry from a console or PC.</p>
-      <article class="setup">
-        <h2>Connect F1 25</h2>
-        <p>Connect both devices to the same local network. In the game’s telemetry settings, enable UDP, turn broadcast off and use the settings below.</p>
-        <dl>
+      <div class="hero">
+        <div class="signal" aria-hidden="true">
+          <svg viewBox="0 0 86 74">
+            <path d="M6 68V54h11v14zm20 0V39h11v29zm20 0V24h11v44zm20 0V8h11v60z"/>
+            <path d="M8 5l68 64" class="cut"/>
+            <path d="M8 5l68 64" class="slash"/>
+          </svg>
+        </div>
+        <h1>No connection <br>established</h1>
+        <p id="reason" role="status">Waiting for F1 25 telemetry from a console or PC.</p>
+      </div>
+      <section class="receiver">
+        <div class="setup-heading">
+          <h2>UDP settings</h2>
+          <button id="guide" aria-haspopup="dialog" aria-controls="instructions">How to connect <span aria-hidden="true">↗</span></button>
+        </div>
+        <dl class="settings">
           <div><dt>Destination IP</dt><dd id="addresses">Checking receiver…</dd></div>
           <div><dt>Port</dt><dd>20777</dd></div>
           <div><dt>Format</dt><dd>2025</dd></div>
           <div><dt>Send rate</dt><dd>20 Hz</dd></div>
         </dl>
-        <p>Start Time Trial or qualifying. Live feedback starts automatically when you drive.</p>
-      </article>
+      </section>
+      <dialog id="instructions" aria-labelledby="instructions-title">
+        <div class="drawer-head"><h2 id="instructions-title">How to connect</h2>
+          <form method="dialog"><button class="close" aria-label="Close instructions">×</button></form>
+        </div>
+        <ol>
+          <li>Connect your Mac and the device running F1 25 to the same network.</li>
+          <li>In F1 25, enable UDP telemetry and turn off broadcast.</li>
+          <li>Enter the Mac’s Wi-Fi IP shown under UDP settings. Use port 20777, the 2025 format and 20 Hz.</li>
+          <li>Start Time Trial or qualifying. Keep this page open for live feedback.</li>
+        </ol>
+      </dialog>
     </section>
     <div id="live" hidden>
-    <div class="heading">
+      <div class="track-head">
+        <div id="mode" class="label"></div>
+        <div class="location">
+          <span class="flag" id="flag"></span>
+          <div><small id="country"></small><strong id="venue"></strong></div>
+        </div>
+        <button id="engineer" aria-controls="radio-panel" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></svg>AI Engineer
+        </button>
+      </div>
+      <section class="track-map" aria-labelledby="map-title">
+        <div class="map-meta">
+          <h2 id="map-title">Circuit map</h2>
+          <p id="track-detail"></p>
+        </div>
+        <svg id="outline" role="img" aria-label="Circuit layout"></svg>
+        <div class="key"><i></i>Start / finish</div>
+        <a class="credits" href="/credits.txt" target="_blank" rel="noopener">Map credits</a>
+      </section>
+      <div class="heading">
       <div>
-        <div class="label" id="mode"></div>
+        <div class="label">Session overview</div>
         <h1 id="circuit"></h1>
       </div>
       <button id="garage" aria-keyshortcuts="g">Garage · G</button>
     </div>
     <section class="grid" aria-label="Live telemetry">
       <article class="telemetry">
-        <div class="row"><h2>Lap timing</h2><b id="lap"></b></div>
+        <div class="row"><h2>Lap times</h2><b id="lap"></b></div>
         <strong id="clock"></strong>
         <progress id="progress" aria-label="Lap distance"></progress>
         <p id="distance"></p>
+        <p id="last-time"></p>
         <h2>Current session · S</h2>
         <div id="summary"></div>
       </article>

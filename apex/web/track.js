@@ -1,0 +1,115 @@
+import venues from './circuits.json' with { type: 'json' };
+
+// The three reverse configurations use the same outlines in the opposite direction.
+export const tracks = new Map(venues.map(t => [t.id,t]));
+for (const [id,base] of [[39,7],[40,17],[41,26]]) {
+  const track = tracks.get(base);
+  tracks.set(id,{...track,id,name:track.name+' · Reverse',points:[...track.points].reverse()});
+}
+
+const el = id => document.getElementById(id);
+const midpoint = (a,b) => a.map((v,i)=>Math.round((v+b[i])/2));
+
+function outline(track) {
+  // Rotate the Melbourne outline to put the pit straight along the bottom.
+  const points = track.points.slice(0,-1).map(([x,y]) => track.id === 0 ? [x+y,y-x] : [x,y]);
+  const xs = points.map(p=>p[0]), ys = points.map(p=>p[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys);
+  const width = Math.max(...xs)-x0, height = Math.max(...ys)-y0;
+  const scale = 1000/Math.max(width,height);
+  const screen = points.map(([x,y])=>[Math.round((x-x0)*scale),Math.round((y-y0)*scale)]);
+  const start = screen[0];
+  const path = ['M'+midpoint(screen.at(-1),start)];
+  screen.forEach((point,i)=>{
+    path.push('Q'+point+' '+midpoint(point,screen[(i+1)%screen.length]));
+  });
+  const map = el('outline');
+  map.setAttribute('viewBox',[-45,-45,width*scale+90,height*scale+90].join(' '));
+  map.setAttribute('aria-label',track.name+' circuit layout with start and finish');
+  // All geometry is numeric and bundled with the app.
+  map.innerHTML = `
+    <defs>
+      <path id="course" d="${path.join('')}Z"/>
+      <pattern id="checks" width="12" height="12" patternUnits="userSpaceOnUse">
+        <rect width="12" height="12" fill="white"/>
+        <path d="M0 0h6v6H0zM6 6h6v6H6z" fill="black"/>
+      </pattern>
+    </defs>
+    <g fill="none" stroke-linejoin="round">
+      <use href="#course" stroke="#000" stroke-width="32"/>
+      <use href="#course" stroke="#626267" stroke-width="23"/>
+      <use href="#course" stroke="white" stroke-width="16"/>
+    </g>
+    <g transform="translate(${start})">
+      <rect x="-26" y="-20" width="52" height="40" rx="5" fill="#e10600"/>
+      <rect x="-18" y="-12" width="36" height="24" fill="url(#checks)"/>
+    </g>
+    <circle id="position" hidden r="17" stroke="white" stroke-width="6" fill="#e10600"/>
+  `;
+}
+
+export function displayTrack(id, length) {
+  const t = tracks.get(id);
+  el('flag').hidden = !t;
+  el('country').textContent = t?.country ?? 'F1 25';
+  el('venue').textContent = t?.name ?? 'Track '+id;
+  el('outline').hidden = !t;
+  document.querySelector('.key').hidden = !t;
+  if (!t) {
+    el('track-detail').textContent = 'Map unavailable for this track';
+    el('outline').replaceChildren();
+    return;
+  }
+  el('flag').dataset.country = t.code;
+  el('track-detail').textContent = t.city+' / '+((length || t.length)/1000).toFixed(3)+' km';
+  outline(t);
+}
+
+export function showPosition(sample) {
+  const path = el('course'), marker = el('position');
+  if (!marker || !path?.getTotalLength) return;
+  const fraction = sample.distance/sample.length;
+  marker.toggleAttribute('hidden',sample.pit || sample.status === 0 || fraction < 0 || fraction > 1);
+  const p = path.getPointAtLength(fraction*path.getTotalLength());
+  marker.setAttribute('cx',p.x);
+  marker.setAttribute('cy',p.y);
+}
+
+export function setupEngineer() {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'radio-panel';
+  dialog.setAttribute('aria-labelledby','engineer-title');
+  dialog.innerHTML = `
+    <div class="drawer-head">
+      <h2 id="engineer-title">AI Engineer</h2>
+      <form method="dialog"><button class="close" aria-label="Close AI Engineer">×</button></form>
+    </div>
+    <div class="briefing">
+      <div class="label" id="engineer-context"></div>
+      <p id="engineer-call" aria-live="polite"></p>
+      <p id="engineer-detail"></p>
+    </div>
+    <div class="briefing"><h3>Session notes</h3><ul id="engineer-notes"></ul></div>`;
+  document.body.append(dialog);
+  el('engineer').onclick = () => dialog.showModal();
+  dialog.onclick = e => {
+    if (e.target === dialog && e.clientX < dialog.getBoundingClientRect().left) dialog.close();
+  };
+  return dialog;
+}
+
+export function briefing(context,call,detail,notes) {
+  if (el('engineer-context').textContent !== context) el('engineer-context').textContent = context;
+  if (el('engineer-call').textContent !== call) el('engineer-call').textContent = call;
+  el('engineer-detail').textContent = detail;
+  const list = el('engineer-notes');
+  const key = notes.join('\n');
+  if (key !== list.dataset.key) {
+    list.dataset.key = key;
+    list.replaceChildren(...notes.map(note=>{
+      const item = document.createElement('li');
+      item.textContent = note;
+      return item;
+    }));
+  }
+}
