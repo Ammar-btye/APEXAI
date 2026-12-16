@@ -1,39 +1,175 @@
 # Apex Racing
 
-A browser-based racing simulator prototype built with Three.js. Drive Formula One, GT3, and NASCAR-inspired cars around Interlagos in a three-lap time attack. Each category has its own power, mass, grip, top speed, and gear ratios.
+**A browser-based multiplayer racing simulator powered by realistic vehicle physics and real-time networking.**
 
-## Run
+## Overview
 
-Requires Node.js 20.19+ or 22.12+.
+Apex Racing is a competitive online racing simulator featuring vehicles from different motorsport categories, including Formula One, GT3 and NASCAR. Players can compete against others online or create private racing sessions with friends.
 
-```sh
-npm install
-npm run dev
-```
+Unlike traditional arcade racing games, Apex Racing aims to replicate real-world vehicle characteristics through a custom physics engine, providing a distinct driving experience for each racing category.
 
-Open the URL printed by Vite. Run `npm run build` to create a static build.
+## Key Features
+
+### Vehicle Physics Engine
+- Custom physics engine written in C/C++ and compiled to WebAssembly.
+- Vehicle-specific acceleration, braking and handling.
+- Aerodynamic drag and downforce modelling.
+- Torque curves and realistic gear ratios.
+- Tire grip, degradation and fuel consumption.
+- Collision detection and weight transfer.
+
+### Multiplayer Racing
+- Real-time online racing for up to eight players.
+- Private racing lobbies with invitation codes.
+- Server-authoritative game state.
+- Client-side prediction and server reconciliation.
+- Network latency compensation.
+- Server-side validation to prevent cheating.
+
+### Racing Categories
+- **Formula One:** High downforce, rapid acceleration and precise cornering.
+- **GT3:** Balanced performance, heavier vehicles and endurance-oriented handling.
+- **NASCAR:** High-speed racing with distinct weight and handling characteristics.
+
+### Race Experience
+- Interactive 3D racing circuits.
+- Manual transmission system.
+- Real-time speed, RPM and gear indicators.
+- Lap timing and sector tracking.
+- Race leaderboards and performance statistics.
+- Dynamic weather and track conditions.
 
 ## Controls
 
 | Key | Action |
-| --- | --- |
-| W / ↑ | Accelerate |
-| S / ↓ | Brake |
-| A / ← | Steer left |
-| D / → | Steer right |
-| Q | Shift down |
+|---|---|
+| W | Accelerate |
+| S | Brake / Reverse |
+| A | Steer left |
+| D | Steer right |
 | E | Shift up |
+| Q | Shift down |
+| Space | Handbrake, where applicable |
+| C | Change camera |
+| Esc | Open menu |
 
-## Current scope
+## Technology Stack
 
-This is a playable, single-player browser prototype. It includes a 3D circuit, three vehicle setups, simple acceleration, drag, braking, steering and off-track effects, manual shifting, fuel and tire readouts, lap timing, and a best-lap result. The handling model is written in JavaScript and is not yet a validated vehicle simulation. WebAssembly physics, multiplayer lobbies and authoritative servers, collision and weight-transfer simulation, weather, sectors, and leaderboards remain planned features.
+| Technology | Purpose |
+|---|---|
+| C/C++ | Custom vehicle physics engine |
+| WebAssembly | Browser-based physics execution |
+| Three.js | 3D rendering |
+| TypeScript | Client-side game logic |
+| Next.js | Web application and user interface |
+| Node.js | Multiplayer game server |
+| WebSockets | Real-time communication |
+| Redis | Lobby and session management |
+| PostgreSQL | Player profiles and race statistics |
+| Docker | Containerization |
+| GitHub Actions | CI/CD and automated testing |
 
-Circuit outline: [Tomislav Bacinger / f1-circuits](https://github.com/bacinger/f1-circuits), MIT license; see `licenses/f1-circuits.txt`.
+## System Architecture
 
-## ApexAI engineering prototype
+```text
+              Browser Client
+                    |
+       +------------+------------+
+       |                         |
+  Three.js Renderer       WebAssembly Engine
+       |                    C/C++ Physics
+       |                         |
+       +------------+------------+
+                    |
+            WebSocket Connection
+                    |
+        Authoritative Game Server
+                    |
+       +------------+------------+
+       |                         |
+     Redis                   PostgreSQL
+  Lobby Management         Player Statistics
+```
 
-Run `npm run dev` and open `/apex/web/` on the printed local URL. The independent
-[Interlagos replay and UDP probe](docs/apexai.md) use the same Node installation.
-The current page uses synthetic data. Once the PS5 bridge is implemented, live
-F1 25 laps will become the authoritative driver history and reference data.
-Fixtures remain limited to offline development and tests.
+## Engineering Objectives
+
+- Develop a computationally efficient vehicle physics engine.
+- Maintain consistent simulation states across multiple clients.
+- Minimize network latency and synchronization errors.
+- Implement distinct vehicle behaviour using real-world specifications.
+- Maintain stable rendering performance during multiplayer sessions.
+- Benchmark physics calculations, memory consumption and network performance.
+
+## Performance Targets
+
+| Metric | Target |
+|---|---|
+| Rendering performance | 60 FPS |
+| Server simulation rate | 60 Hz |
+| Physics simulation rate | 120 Hz |
+| Players per lobby | 8 |
+| Network update rate | 20–30 Hz |
+| Physics computation | Under 4 ms per step |
+
+These are development targets and will be validated through benchmarking.
+
+## Development Roadmap
+
+### Phase 1 — Core Racing Engine
+- [ ] Implement vehicle physics.
+- [ ] Develop acceleration, braking and steering mechanics.
+- [ ] Implement manual transmission.
+- [ ] Compile physics engine to WebAssembly.
+
+### Phase 2 — 3D Racing Environment
+- [ ] Integrate Three.js.
+- [ ] Implement vehicle models.
+- [ ] Develop the initial racing circuit.
+- [ ] Implement collision detection.
+- [ ] Create the racing HUD.
+
+### Phase 3 — Multiplayer Infrastructure
+- [ ] Develop authoritative game server.
+- [ ] Implement WebSocket communication.
+- [ ] Create private lobbies and invitation codes.
+- [ ] Implement client-side prediction.
+- [ ] Implement server reconciliation and interpolation.
+
+### Phase 4 — Racing Expansion
+- [ ] Introduce Formula One vehicles.
+- [ ] Introduce GT3 vehicles.
+- [ ] Introduce NASCAR vehicles.
+- [ ] Implement tire degradation and fuel consumption.
+- [ ] Introduce dynamic weather.
+
+### Phase 5 — Testing and Deployment
+- [ ] Unit and integration testing.
+- [ ] Physics engine benchmarking.
+- [ ] Multiplayer load testing.
+- [ ] Network performance optimization.
+- [ ] CI/CD pipeline.
+- [ ] Production deployment.
+
+## Future Improvements
+
+- Autonomous racing opponents.
+- Competitive matchmaking.
+- Ranked multiplayer championships.
+- Custom vehicle setups.
+- Race replay and telemetry analysis.
+- Procedurally generated racing circuits.
+- Steering wheel and controller support.
+
+## Project Status
+
+**Planned — Initial development phase.**
+
+## Author
+
+**Syed Ammar Hassan**
+
+Computer Science — University of Central Florida
+
+## Disclaimer
+
+Apex Racing is an independent educational software engineering project and is not affiliated with Formula One, NASCAR, FIA or any vehicle manufacturer. Third-party vehicle models, branding and circuit assets must be appropriately licensed.
