@@ -76,11 +76,18 @@ test('UDP loopback withholds telemetry until pedal check and source confirmation
     server.close();
   });
   const origin = 'http://127.0.0.1:'+server.address().port;
-  const response = await fetch(origin+'/telemetry',{signal:controller.signal});
+  const signup = await fetch(origin+'/api/auth/sign-up/email',{method:'POST',
+    headers:{origin,'content-type':'application/json'},
+    body:JSON.stringify({email:'driver@example.com',name:'Driver',password:randomUUID()})});
+  const cookie = signup.headers.get('set-cookie').split(';')[0];
+  const result = await fetch(origin+'/account',{method:'POST',headers:{origin,cookie,'content-type':'application/json'},
+    body:JSON.stringify({action:'create',device:'PS5',name:'Driver'})});
+  const driver = await result.json();
+  const response = await fetch(origin+'/telemetry',{headers:{cookie},signal:controller.signal});
   let channel,started=false,confirmed=false,checking=false;
   async function command(action,fields={},expected=204) {
     const result = await fetch(origin+'/pairing',{method:'POST',
-      headers:{origin,'Content-Type':'application/json'},
+      headers:{origin,cookie,'Content-Type':'application/json'},
       body:JSON.stringify({channel,action,...fields})});
     assert.equal(result.status,expected);
   }
@@ -93,7 +100,7 @@ test('UDP loopback withholds telemetry until pedal check and source confirmation
       const event = JSON.parse(line.slice(6));
       if (event.channel) {
         channel = event.channel;
-        await command('open',{token:randomUUID()});
+        await command('open',{driver:driver.id});
       }
       const p = event.pairing;
       if (p?.listening && !started) {

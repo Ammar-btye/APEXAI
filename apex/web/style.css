@@ -17,6 +17,46 @@
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
+#access { min-height:100svh; display:grid; grid-template-columns:1.08fr 1fr }
+.welcome,.access-side { display:flex; flex-direction:column; padding:clamp(30px,5vw,92px) }
+.welcome { background:linear-gradient(120deg,transparent 74%,#0001 74% 79%,transparent 79% 81%,#0001 81%),var(--red);
+  justify-content:space-between; gap:60px; border-right:4px solid black }
+.welcome .brand svg,.welcome .brand span { color:black }
+.welcome .label { color:white }
+.welcome h1,#access-title { font:italic 800 clamp(58px,8vw,136px)/.9 var(--display); text-transform:uppercase; letter-spacing:-.025em }
+.welcome h1 { margin:22px 0 }
+.welcome p { max-width:36ch; font-size:18px; font-weight:650 }
+.welcome a { font-weight:750; width:fit-content }
+.welcome a:hover,#switch-login:hover { text-decoration:underline }
+.access-side { align-items:center; justify-content:center }
+#login-form { display:grid; width:min(100%,410px); gap:18px }
+#access-title { font-size:clamp(44px,4vw,64px) }
+#login-form .label { color:var(--accent) }
+#login-form p,#password-hint { color:var(--muted); line-height:1.6 }
+#login-form label { display:grid; gap:8px; font-weight:700 }
+#login-form input { background:#171719; border:1px solid #444; border-radius:6px; min-width:0; padding:14px; font:inherit; color:white }
+#login-form #auth-error { color:#ff827c }
+#auth-error:empty,#providers:empty { display:none }
+#submit-login { background:var(--red); padding:14px }
+#submit-login:hover { background:#c60700 }
+#submit-login:disabled { opacity:.55; cursor:wait }
+#switch-login { background:transparent; border:none; padding:2px }
+#providers { display:grid; gap:10px; border-top:1px solid var(--border); padding-top:18px }
+#account-label { overflow:hidden; text-overflow:ellipsis; max-width:16ch; white-space:nowrap }
+#logout { font-size:13px; padding:8px 12px }
+@media (max-width:1050px) {
+  #workspace .mast { flex-wrap:wrap; padding-block:12px }
+  #nav { order:1; flex-wrap:wrap }
+  #logout { margin-left:auto }
+}
+@media (max-width:760px) {
+  #access { display:flex; flex-direction:column }
+  .welcome { flex-direction:row; align-items:center; gap:12px; padding:20px; border:0 }
+  .welcome>div:nth-child(2) { display:none }
+  .welcome a { font-size:12px; text-align:right }
+  .access-side { flex:1; padding:36px 22px }
+  #workspace #account-label { display:none }
+}
 body {
   margin: 0;
   color: white;

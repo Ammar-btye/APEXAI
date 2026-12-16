@@ -1,5 +1,5 @@
 import { LiveSession, identity } from '../live.js';
-import { loadSessions, saveSession } from '../history.js';
+import { accountAction, signIn } from './account.js';
 import { Voice } from '../voice.js';
 import { renderGarage, openGarage } from './garage.js';
 import { drawCharts } from './charts.js';
@@ -9,8 +9,7 @@ import { connectDriver } from './pairing.js';
 const el = id => document.getElementById(id);
 const radio = setupEngineer();
 el('guide').onclick = () => el('instructions').showModal();
-let storage;
-try { storage = window.localStorage; } catch { /* private browsing */ }
+let enableVoice = false;
 let driver, sessions = [];
 let run, interrupted, last, timer, expires, level = 2, latest;
 const synth = window.speechSynthesis;
@@ -47,8 +46,14 @@ function disconnect(reason) {
 
 function refresh(savedLap) {
   if (savedLap) {
-    const saved = saveSession(storage,run.record);
-    el('storage-status').textContent = saved ? 'Saved in this browser' : 'Local save unavailable';
+    const record = run.record;
+    el('storage-status').textContent = 'Saving lap…';
+    accountAction('save',{id:driver.id,record}).then(({saved})=>{
+      if (run?.record === record) el('storage-status').textContent = saved ?
+        'Saved to your ApexAI account' : 'Could not save this lap';
+    }).catch(()=>{
+      if (run?.record === record) el('storage-status').textContent = 'Could not save this lap';
+    });
     sessions = [run.record,...sessions.filter(s=>s.id!==run.record.id)].slice(0,8);
   }
   el('summary').textContent = run.record.laps.length+' completed laps\n'+
@@ -61,6 +66,10 @@ function refresh(savedLap) {
 }
 
 function receive(s) {
+  if (enableVoice && !voice.level && localVoice()) {
+    voice.level = level;
+    el('mute').textContent = 'Mute · M';
+  }
   clearTimeout(timer);
   timer = setTimeout(()=>disconnect('Signal lost. Waiting for fresh telemetry.'),2000);
   const changed = !run || run.key !== identity(s) || run.record.conditions !== s.conditions ||
@@ -130,6 +139,11 @@ el('engineer').addEventListener('click',()=>updateBriefing(
   latest && !run.samples.length ? el('message').textContent : null));
 el('channel').onchange = () => { if (run) drawCharts(run,latest); };
 el('garage').onclick = openGarage;
+function savePreferences() {
+  accountAction('preferences',{voice:enableVoice,intensity:level}).catch(()=>{
+    el('storage-status').textContent = 'Voice preferences couldn’t be saved.';
+  });
+}
 el('repeat').onclick = () => {
   if (last) voice.play({...last.event, seconds:(last.expires-performance.now())/1000});
 };
@@ -140,10 +154,13 @@ el('mute').onclick = () => {
     return;
   }
   voice.level = voice.level ? 0 : level;
+  enableVoice = !!voice.level;
+  savePreferences();
   el('mute').textContent = voice.level ? 'Mute · M' : 'Enable voice · M';
 };
 el('intensity').onclick = () => {
   level = 3-level;
+  savePreferences();
   if (voice.level) voice.level = level;
   el('intensity').textContent = level === 2 ? 'Full · C' : 'Essential · C';
 };
@@ -154,20 +171,28 @@ document.addEventListener('keydown', e => {
   else el(({g:'garage',r:'repeat',c:'intensity',m:'mute'})[key])?.click();
 });
 
-connectDriver(storage, {
-  select(next) {
-    disconnect('Select a driver and pair your console or PC.');
-    interrupted = null;
-    voice.level = 0;
-    el('mute').textContent = 'Enable voice · M';
-    driver = next;
-    sessions = driver ? loadSessions(storage,driver.id).filter(s=>s.source === 'live') : [];
-    el('garage-view').replaceChildren();
-    el('sessions').replaceChildren();
-    el('engineer-notes').replaceChildren();
-    delete el('engineer-notes').dataset.key;
-    el('engineer-call').textContent = '';
-    el('engineer-detail').textContent = '';
-  },
-  disconnect, receive,
-});
+async function start() {
+  const account = await signIn();
+  if (!account) return;
+  level = account.preferences?.intensity ?? 2;
+  enableVoice = !!account.preferences?.voice;
+  el('intensity').textContent = level === 2 ? 'Full · C' : 'Essential · C';
+  await connectDriver(account, {select:selectDriver,disconnect,receive});
+}
+
+function selectDriver(next,history) {
+  disconnect('Select a saved device or add a PS5 or PC.');
+  interrupted = null;
+  voice.level = 0;
+  el('mute').textContent = 'Enable voice · M';
+  driver = next;
+  sessions = history;
+  el('garage-view').replaceChildren();
+  el('sessions').replaceChildren();
+  el('engineer-notes').replaceChildren();
+  delete el('engineer-notes').dataset.key;
+  el('engineer-call').textContent = '';
+  el('engineer-detail').textContent = '';
+}
+
+export const ready = start();

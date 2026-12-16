@@ -1,15 +1,16 @@
-const el = id => document.getElementById(id);
-const key = 'apexai.drivers.v1';
-const selected = 'apexai.selected.v1';
+import { accountAction } from './account.js';
 
-export function connectDriver(storage,{select,disconnect,receive}) {
+const el = id => document.getElementById(id);
+
+export function connectDriver(account,{select,disconnect,receive}) {
   const picker = el('drivers');
-  let drivers = [], current, stream, channel, pairing;
+  const drivers = account.drivers;
+  let current, stream, channel, pairing;
   const info = text => { el('pair-info').textContent = text; };
 
   function list() {
     picker.replaceChildren();
-    for (const item of [{id:'',name:'New driver'},...drivers]) {
+    for (const item of [{id:'',name:'Add device'},...drivers]) {
       const option = document.createElement('option');
       option.value = item.id;
       option.textContent = item.device ? item.name+' · '+item.device : item.name;
@@ -60,15 +61,20 @@ export function connectDriver(storage,{select,disconnect,receive}) {
     }
   }
 
-  function activate(driver) {
+  async function activate(driver) {
     stream?.close();
     current = driver;
     channel = null;
-    select(driver);
+    select(null,[]);
     list();
     render(null);
     el('driver-form').hidden = !!driver;
-    try { storage?.setItem(selected,driver?.id ?? ''); } catch { /* tab only */ }
+    el('driver-name').value = account.user.name;
+    try {
+      const result = await accountAction('select',{id:driver?.id ?? null});
+      if (current !== driver) return;
+      select(driver,result.sessions);
+    } catch (problem) { return info(problem.message); }
     const source = new EventSource('/telemetry');
     stream = source;
     source.onerror = () => {
@@ -81,13 +87,19 @@ export function connectDriver(storage,{select,disconnect,receive}) {
     source.onmessage = event => {
       if (source !== stream) return;
       const data = JSON.parse(event.data);
+      if (data.signedOut || (data.channel && data.owner !== account.user.id)) {
+        source.close();
+        select(null,[]);
+        location.replace('/');
+        return;
+      }
       if (data.channel) {
         channel = data.channel;
         el('addresses').textContent = data.addresses.join('\n') || 'Check Wi-Fi settings';
         if (driver) {
           info('Opening your driver port…');
-          post('open',{token:driver.token});
-        } else info('Create a profile to get your own UDP port.');
+          post('open',{driver:driver.id});
+        } else info('Add a PS5 or PC to get your own UDP port.');
       }
       if (data.pairing && driver) render(data.pairing);
       if (data.error) {
@@ -102,23 +114,16 @@ export function connectDriver(storage,{select,disconnect,receive}) {
 
   picker.onchange = () => activate(drivers.find(d=>d.id===picker.value));
   el('switch-driver').onclick = () => activate(null);
-  el('driver-form').onsubmit = event => {
+  el('driver-form').onsubmit = async event => {
     event.preventDefault();
     const name = el('driver-name').value.trim();
     if (!name) return info('Enter your driver name.');
     const device = el('device').value;
-    const driver = {name,device,id:crypto.randomUUID(),token:crypto.randomUUID()};
     try {
-      const stored = JSON.parse(storage?.getItem(key) ?? '[]');
-      if (stored.some(d=>d.name.toLowerCase()===name.toLowerCase() && d.device===device))
-        return info('This driver already exists. Select the profile above.');
-      storage.setItem(key,JSON.stringify([...stored,driver]));
-      drivers = [...stored,driver];
-    } catch {
-      return info('Enable local browser storage to create a driver profile.');
-    }
-    el('driver-name').value = '';
-    activate(driver);
+      const driver = await accountAction('create',{name,device});
+      drivers.push(driver);
+      await activate(driver);
+    } catch (problem) { info(problem.message); }
   };
   el('start-check').onclick = () => post('start');
   el('cancel').onclick = () => post('cancel');
@@ -128,15 +133,9 @@ export function connectDriver(storage,{select,disconnect,receive}) {
   el('unpair').onclick = el('forget').onclick = () => {
     if (!window.confirm('Forget the paired '+current.device+' for '+current.name+'? Lap history will be kept.')) return;
     pairing = null;
-    select(current);
+    disconnect('Waiting for pairing.');
     post('forget');
   };
   el('retry-port').onclick = () => post('port');
-  let active;
-  try {
-    const saved = JSON.parse(storage?.getItem(key) ?? '[]');
-    if (Array.isArray(saved)) drivers = saved.filter(d=>d?.id && d.token && typeof d.name==='string');
-    active = drivers.find(d=>d.id===storage?.getItem(selected));
-  } catch { /* Leave unreadable data untouched. */ }
-  activate(active);
+  return activate(drivers.find(d=>d.id===account.preferences?.selected));
 }

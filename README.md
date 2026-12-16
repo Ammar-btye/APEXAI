@@ -1,7 +1,7 @@
 # ApexAI
 
 ApexAI listens to your own F1 25 session and gives feedback while you drive.
-The dashboard shows **No connection established** until valid telemetry arrives.
+After sign-in the dashboard shows **No connection established** until paired telemetry arrives.
 There is no driving game or replay mode in the app.
 
 Open `/online.html` for a separate layout preview. It starts at Albert Park.
@@ -10,11 +10,14 @@ for the side panel. This page never subscribes to telemetry or saves laps.
 
 ## Run on your Mac
 
-Use Node.js 20.19+ or 22.12+. Run `npm install`, then `npm run dev` and open
-the printed local address. Keep the tab open during your session.
+Use Node.js 22.13+ or 24 LTS. Run `npm install`. For Neon Postgres, follow the
+[database setup](docs/apexai.md#neon-postgres) before the first start.
+Run `npm run dev` and open the printed local address. Keep the tab open
+during your session. Without `DATABASE_URL`, accounts use a separate SQLite file.
 
-1. Put the Mac and console or PC on the same trusted local network.
-2. Create a local driver profile and choose PS5 or PC. Enter the displayed
+1. Create an ApexAI account with a driver name, email and password.
+   Sign out before sharing the computer. Put both devices on the same trusted network.
+2. Add a PS5 or PC to your account. Enter the displayed
    Mac Wi-Fi IPv4 address and driver port in F1 25. Enable UDP telemetry,
    disable broadcast and select format 2025 and 20 Hz.
 3. Start Time Trial or qualifying and stop the car with the game unpaused.
@@ -22,7 +25,7 @@ the printed local address. Keep the tab open during your session.
 4. Check the detected device IP and confirm it. Leave **Remember this device**
    enabled for automatic reconnection. Press M for local English voice.
 
-Each driver has a separate port and history. If your console's address changes,
+Each saved device has a separate port and history. If your console's address changes,
 use **Forget device** and repeat the check. See [receiver details and limitations](docs/apexai.md).
 Run `npm test` for automated checks. `npm run build` followed by `npm run preview`
 also starts the local receiver. A static file host cannot receive UDP.

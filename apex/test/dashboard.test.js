@@ -35,22 +35,28 @@ test('dashboard remains gated until telemetry arrives, gives in-lap feedback and
   const commands = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (path,opts) => {
+    if (path === '/account') {
+      const action = opts?.body && JSON.parse(opts.body).action;
+      return {ok:true,json:async()=>action==='create' ? {id:'test',device:'PS5',name:'Ammar'} :
+        action==='select' ? {sessions:[]} : {user:{id:'local',name:'Ammar'},drivers:[]}};
+    }
     assert.equal(path,'/pairing');
     commands.push(JSON.parse(opts.body));
     return {ok:true};
   };
   t.after(()=>{globalThis.fetch = originalFetch;});
   t.after(()=>{delete globalThis.EventSource;});
-  await import('../web/main.js');
+  await (await import('../web/main.js')).ready;
+  assert.ok(el('access').hidden);
   const send = data => stream.onmessage({data:JSON.stringify(data)});
   assert.equal(el('live').hidden,true);
   assert.match(el('waiting').textContent,/No connection established/);
   assert.equal(el('run'),null);
-  send({addresses:['127.0.0.1'],channel:'first'});
+  send({addresses:['127.0.0.1'],channel:'first',owner:'local'});
   el('driver-name').value = 'Ammar';
   el('device').firstElementChild.selected = true;
-  el('driver-form').onsubmit({preventDefault(){}});
-  send({addresses:['127.0.0.1'],channel:'second'});
+  await el('driver-form').onsubmit({preventDefault(){}});
+  send({addresses:['127.0.0.1'],channel:'second',owner:'local'});
   assert.equal(commands[0].action,'open');
   send({pairing:{port:38472,listening:true}});
   assert.equal(el('port').textContent,'38472');

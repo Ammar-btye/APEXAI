@@ -1,13 +1,24 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { bridge } from './apex/bridge.js';
+import { accounts, postgresAccounts } from './apex/accounts.js';
+import { signingSecret } from './apex/database.js';
 
 function connect(server) {
-  server.middlewares.use(bridge(fileURLToPath(new URL('./.runtime/pairings.json',import.meta.url))));
+  // Neon writes to the project root, outside Vite's browser-facing web root.
+  const root = fileURLToPath(new URL('.',import.meta.url));
+  const env = loadEnv(server.config.mode,root,['DATABASE_URL','BETTER_AUTH_SECRET']);
+  const users = env.DATABASE_URL
+    ? postgresAccounts(env.DATABASE_URL,env.BETTER_AUTH_SECRET ||
+        signingSecret(fileURLToPath(new URL('./.runtime/auth.secret',import.meta.url))))
+    : accounts(fileURLToPath(new URL('./.runtime/accounts.sqlite',import.meta.url)));
+  server.middlewares.use(bridge(fileURLToPath(new URL('./.runtime/pairings.json',import.meta.url)),users));
+  server.httpServer?.once('close',users.close);
 }
 
 export default defineConfig({
   root: 'apex/web',
+  server: {fs:{deny:['.env','.env.*','.neon','*.{crt,pem}','**/.git/**','**/.runtime/**','**/*.sqlite*']}},
   build: {
     outDir: '../../dist', emptyOutDir: true,
     rollupOptions: {

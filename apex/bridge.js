@@ -2,6 +2,7 @@ import { createSocket } from 'node:dgram';
 import { networkInterfaces } from 'node:os';
 import { randomUUID, createHash } from 'node:crypto';
 import { Challenge, registry } from './pairing.js';
+import { accounts, localOrigin } from './accounts.js';
 import { decode } from './udp.js';
 
 const sizes = {1:753, 2:1285, 5:1133, 6:1352};
@@ -195,61 +196,107 @@ function receiver(store,send,owners) {
   return {act,close};
 }
 
-export function bridge(file) {
+export function bridge(file,users=accounts()) {
   const store = registry(file);
   const channels = new Map(), owners = new Set();
+  function revoke(id) {
+    for (const ch of channels.values()) if (ch.session.id === id) ch.end();
+  }
+
   return async function middleware(req,res,next) {
     if (['/apex/web','/apex/web/','/apex/web/index.html'].includes(req.url)) {
       res.writeHead(302,{Location:'/'});
       return res.end();
     }
-    if (!['/telemetry','/pairing'].includes(req.url)) return next();
-    const origin = 'http://'+req.headers.host;
-    if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
-        !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host) ||
-        (req.headers.origin && req.headers.origin !== origin)) {
-      res.writeHead(403);
-      return res.end();
-    }
+    const path = req.url.split('?')[0];
+    const auth = path.startsWith('/api/auth/');
+    if (!auth && !['/telemetry','/pairing','/account'].includes(path)) return next();
+    const origin = localOrigin(req);
+    const callback = path === '/api/auth/callback/apple' && req.headers.origin === 'https://appleid.apple.com';
+    if (!origin || (!callback && (req.headers.origin || req.method === 'POST') && req.headers.origin !== origin))
+      return res.writeHead(403).end();
     res.setHeader('Cache-Control','no-store');
-    if (req.url === '/pairing') {
-      if (req.method !== 'POST' || req.headers.origin !== origin ||
-          req.headers['content-type'] !== 'application/json') {
-        res.writeHead(403);
-        return res.end();
+    try {
+      if (auth) {
+        if (path === '/api/auth/sign-out' && req.method === 'POST') {
+          const current = await users.session(req,origin);
+          if (current) res.once('finish',()=>{
+            if (res.statusCode < 300) revoke(current.session.id);
+          });
+        }
+        return await users.handle(req,res,origin);
       }
-      try {
+      const current = await users.session(req,origin);
+      function json(data) {
+        res.setHeader('Content-Type','application/json');
+        res.end(JSON.stringify(data));
+      }
+      if (path === '/account' && req.method === 'GET') return json(await users.describe(current?.user,origin));
+      if (!current) return res.writeHead(401).end('Sign in to ApexAI');
+      const {session,user} = current;
+      if (path !== '/telemetry') {
+        if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json')
+          return res.writeHead(403).end();
         let raw = '';
+        req.setEncoding('utf8');
         for await (const chunk of req) {
           raw += chunk;
-          if (raw.length > 1024) throw new Error('Oversized request');
+          if (raw.length > (path === '/pairing' ? 1024 : 8*1024*1024))
+            return res.writeHead(413).end();
         }
         const body = JSON.parse(raw);
+        if (!await users.valid(session)) return res.writeHead(401).end();
+        if (path === '/account') {
+          const data = await users.action(user.id,body);
+          return data ? json(data) : res.writeHead(403).end('Invalid profile or request');
+        }
         const channel = channels.get(body.channel);
-        const problem = channel ? channel.act(body) : 'Receiver disconnected';
-        res.writeHead(problem ? 409 : 204);
-        return res.end(problem);
-      } catch {
-        res.writeHead(400);
-        return res.end('Could not update pairing. Check local storage permissions.');
+        if (channel?.session.id !== session.id) return res.writeHead(403).end('Receiver disconnected');
+        if (body.action === 'open') {
+          const driver = await users.find(user.id,body.driver);
+          if (!driver) return res.writeHead(403).end('Select your own driver profile');
+          if (!channels.has(body.channel)) return res.writeHead(403).end('Receiver disconnected');
+          body.token = driver.pairing;
+        }
+        const problem = channel.act(body);
+        return res.writeHead(problem ? 409 : 204).end(problem);
       }
+      if (req.method !== 'GET') return res.writeHead(405).end();
+      res.writeHead(200, {'Content-Type':'text/event-stream'});
+      function send(data) {
+        if (res.writableNeedDrain || res.destroyed || res.writableEnded) return false;
+        res.write('data: '+JSON.stringify(data)+'\n\n');
+        return true;
+      }
+      const channel = randomUUID();
+      const client = receiver(store,send,owners);
+      function close() {
+        if (!channels.delete(channel)) return;
+        clearInterval(check);
+        client.close();
+      }
+      function end() {
+        close();
+        send({signedOut:true});
+        res.end();
+      }
+      // Sign-out revokes locally on response. Check external revocation
+      // periodically without querying Postgres on every telemetry frame.
+      const check = setInterval(async()=>{
+        try {
+          if (!await users.valid(session) && channels.has(channel)) end();
+        } catch {
+          if (channels.has(channel)) end();
+        }
+      },30000);
+      channels.set(channel,{...client,session,end});
+      const addresses = Object.values(networkInterfaces()).flat()
+        .filter(a => !a.internal && a.family === 'IPv4').map(a => a.address);
+      send({addresses,channel,owner:user.id});
+      res.on('close',close);
+    } catch {
+      if (!res.headersSent) res.writeHead(400);
+      res.end('Unable to process the request.');
     }
-    if (req.method !== 'GET') return res.writeHead(405).end();
-    res.writeHead(200, {'Content-Type':'text/event-stream'});
-    function send(data) {
-      if (res.writableNeedDrain || res.destroyed) return false;
-      res.write('data: '+JSON.stringify(data)+'\n\n');
-      return true;
-    }
-    const channel = randomUUID();
-    const client = receiver(store,send,owners);
-    channels.set(channel,client);
-    const addresses = Object.values(networkInterfaces()).flat()
-      .filter(a => !a.internal && a.family === 'IPv4').map(a => a.address);
-    send({addresses,channel});
-    res.on('close',()=>{
-      channels.delete(channel);
-      client.close();
-    });
   };
 }

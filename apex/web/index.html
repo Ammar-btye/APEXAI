@@ -8,9 +8,45 @@
 </head>
 <body>
   <main id="pit-wall">
+    <!-- After sign-in, the waiting screen stays visible until the paired device sends
+         valid telemetry. If the signal drops, the waiting screen replaces the live view. -->
+    <section id="access" aria-labelledby="access-title">
+      <div class="welcome">
+        <div class="brand"><svg viewBox="0 0 67 36" aria-hidden="true"><path fill="currentColor" d="M0 34 27 2h12L12 34zm19 0L44 2h10l12 32H39l7-9h5l-3-9-15 18z"/></svg>APEX<span>AI</span></div>
+        <div>
+          <div class="label">F1 25 / Performance engineer</div>
+          <h1>From the<br>pit wall.</h1>
+          <p>Live feedback while you drive. A personal debrief when you return to the garage.</p>
+        </div>
+        <a href="/online.html">Explore the dashboard preview ↗</a>
+      </div>
+      <div class="access-side">
+        <form id="login-form" method="post">
+          <div class="label">Driver account</div>
+          <h2 id="access-title">Sign in</h2>
+          <p>Use your ApexAI account. No PlayStation credentials required.</p>
+          <label id="name-field" hidden>Driver name
+            <input id="account-name" name="name" autocomplete="nickname" maxlength="32" disabled>
+          </label>
+          <label>Email address
+            <input type="email" name="email" id="email" autocomplete="email" maxlength="254" required>
+          </label>
+          <label>Password
+            <input type="password" name="password" id="password" autocomplete="current-password" maxlength="128" required>
+          </label>
+          <small hidden id="password-hint">Use at least 12 characters.</small>
+          <p id="auth-error" role="alert"></p>
+          <button id="submit-login" type="submit" disabled>Sign in</button>
+          <button id="switch-login" type="button">Create an account</button>
+          <div id="providers"></div>
+        </form>
+      </div>
+    </section>
+    <div id="workspace" hidden>
     <header class="mast">
       <a class="brand" href="/" aria-label="ApexAI home"><svg viewBox="0 0 67 36" aria-hidden="true"><path fill="currentColor" d="M0 34 27 2h12L12 34zm19 0L44 2h10l12 32H39l7-9h5l-3-9-15 18z"/></svg>APEX<span>AI</span></a>
       <small class="status" id="status">Offline</small>
+      <span id="account-label"></span>
       <a class="page-link" href="/online.html" id="preview-link">Online preview <span aria-hidden="true">↗</span></a>
       <nav hidden id="nav" aria-label="Dashboard">
         <button id="switch-driver">Switch driver</button>
@@ -19,6 +55,7 @@
         <a href="#debrief">History</a>
         <a href="#profile">Driver profile</a>
       </nav>
+      <button id="logout">Sign out</button>
     </header>
 
     <section id="waiting">
@@ -39,11 +76,11 @@
           <button id="guide" aria-haspopup="dialog" aria-controls="instructions">How to connect <span aria-hidden="true">↗</span></button>
         </div>
         <div class="pair-controls">
-          <select id="drivers" aria-label="Driver profile"><option value="">New driver</option></select>
+          <select id="drivers" aria-label="Saved devices"><option value="">Add device</option></select>
           <form id="driver-form">
             <input id="driver-name" aria-label="Driver name" placeholder="Driver name" maxlength="32" required>
             <select id="device" aria-label="Device"><option>PS5</option><option>PC</option></select>
-            <button type="submit">Create profile</button>
+            <button type="submit">Add device</button>
           </form>
           <button hidden id="start-check">Pair device</button>
           <button hidden id="retry-port">Assign new port</button>
@@ -70,10 +107,10 @@
         <ol>
           <li>Connect your Mac and the device running F1 25 to the same network.</li>
           <li>In F1 25, enable UDP telemetry and turn off broadcast.</li>
-          <li>Create or select your local driver profile. Enter the Mac’s Wi-Fi IP and your assigned driver port in F1 25. Choose the 2025 format and 20 Hz.</li>
+          <li>Add your console or PC to your account. Enter the Mac’s Wi-Fi IP and your assigned driver port in F1 25. Choose the 2025 format and 20 Hz.</li>
           <li>Start Time Trial or qualifying. Stop the car, leave the game unpaused and release both pedals.</li>
           <li>Select Pair device, follow the brake prompt and confirm your device’s IP. Use Forget device to pair again if the IP changes.</li>
-          <li>Use a trusted network. Remembering a device matches its address and port. Other people using this browser can access its driver profiles.</li>
+          <li>Use a trusted network. Remembering a device matches its address and port. Sign out when sharing this Mac.</li>
         </ol>
       </dialog>
     </section>
@@ -164,6 +201,7 @@
       <a href="#pit-wall" class="return">↑ Back to pit wall</a>
     </section>
     <footer>F1 25 · Live player telemetry only. Braking zones are estimated from your laps.</footer>
+    </div>
     </div>
   </main>
   <script type="module" src="./main.js"></script>

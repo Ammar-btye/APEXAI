@@ -5,14 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "db:migrate": "node apex/migrate.js",
+    "db:check": "node apex/check-postgres.js",
     "test": "node --test",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
+    "@better-auth/kysely-adapter": "^1.7.30",
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@neon/config": "^1.16.0",
+    "@neon/env": "^2.1.27",
+    "better-auth": "^1.7.30",
     "flag-icons": "^7.8.0",
+    "kysely": "^0.29.9",
+    "pg": "^8.23.1",
     "three": "^0.181.0",
     "ws": "^8.22.0"
   },
