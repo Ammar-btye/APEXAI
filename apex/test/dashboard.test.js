@@ -30,28 +30,62 @@ test('dashboard remains gated until telemetry arrives, gives in-lap feedback and
   let stream;
   globalThis.EventSource = class {
     constructor(url) { assert.equal(url,'/telemetry'); stream = this; }
+    close() {}
   };
+  const commands = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (path,opts) => {
+    assert.equal(path,'/pairing');
+    commands.push(JSON.parse(opts.body));
+    return {ok:true};
+  };
+  t.after(()=>{globalThis.fetch = originalFetch;});
   t.after(()=>{delete globalThis.EventSource;});
   await import('../web/main.js');
   const send = data => stream.onmessage({data:JSON.stringify(data)});
   assert.equal(el('live').hidden,true);
   assert.match(el('waiting').textContent,/No connection established/);
   assert.equal(el('run'),null);
-  send({addresses:['127.0.0.1']});
-  send({listening:20777});
+  send({addresses:['127.0.0.1'],channel:'first'});
+  el('driver-name').value = 'Ammar';
+  el('device').firstElementChild.selected = true;
+  el('driver-form').onsubmit({preventDefault(){}});
+  send({addresses:['127.0.0.1'],channel:'second'});
+  assert.equal(commands[0].action,'open');
+  send({pairing:{port:38472,listening:true}});
+  assert.equal(el('port').textContent,'38472');
+  el('start-check').click();
+  assert.equal(commands.at(-1).action,'start');
   assert.equal(el('live').hidden,true);
   const sample = {session:'test',track:16,mode:18,status:1,conditions:'Clear',setup:null,
     length:4309,lap:1,ms:0,distance:0,speedKph:130,throttle:.5,brake:.5,gear:4,valid:true};
+  send({sample,sent:Date.now()});
+  assert.equal(el('live').hidden,true);
+  send({pairing:{port:38472,listening:true,challenge:{target:3,count:3,candidate:'127.0.0.1',seconds:20}}});
+  el('confirm').click();
+  assert.equal(commands.at(-1).candidate,'127.0.0.1');
+  send({pairing:{port:38472,listening:true,host:'127.0.0.1'}});
   send({sample,sent:Date.now()-3000});
   assert.equal(el('live').hidden,true);
   for (let i=0;i<=8;i++) send({sample:{...sample,ms:i*50,distance:i*2},sent:Date.now()});
   assert.equal(el('live').hidden,false);
   assert.equal(el('message').textContent,'Brake and throttle overlap');
+  assert.equal(el('preview-link').hidden,true);
+  assert.equal(el('flag').dataset.country,'br');
+  assert.match(el('venue').textContent,/Interlagos/);
+  const radio = el('radio-panel');
+  radio.showModal = () => { radio.open = true; };
+  radio.close = () => { radio.open = false; };
+  el('engineer').click();
+  assert.ok(radio.open);
+  assert.equal(el('engineer-call').textContent,'Brake and throttle overlap');
   assert.equal(loadSessions(localStorage).length,0);
   assert.ok(lines>0);
   el('garage').click();
   await new Promise(resolve=>setTimeout(resolve,2100));
   assert.equal(el('live').hidden,true);
+  assert.equal(radio.open,false);
+  assert.equal(el('preview-link').hidden,false);
   assert.equal(el('message').textContent,'');
   send({sample,sent:Date.now()});
   assert.equal(el('live').hidden,false);

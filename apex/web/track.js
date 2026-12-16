@@ -19,10 +19,23 @@ function outline(track) {
   const scale = 1000/Math.max(width,height);
   const screen = points.map(([x,y])=>[Math.round((x-x0)*scale),Math.round((y-y0)*scale)]);
   const start = screen[0];
-  const path = ['M'+midpoint(screen.at(-1),start)];
-  screen.forEach((point,i)=>{
-    path.push('Q'+point+' '+midpoint(point,screen[(i+1)%screen.length]));
-  });
+  const path = ['M'+start+' L'+midpoint(start,screen[1])];
+  const arrows = [];
+  for (let i=1;i<screen.length;i++) {
+    path.push('Q'+screen[i]+' '+midpoint(screen[i],screen[(i+1)%screen.length]));
+    const [x,y] = screen[i-1], [u,v] = screen[i];
+    if (i > 1 && Math.hypot(u-x,v-y) > 60) {
+      arrows.push({x:(x+u)/2,y:(y+v)/2,angle:Math.atan2(v-y,u-x)*180/Math.PI,
+        length:Math.hypot(u-x,v-y)});
+    }
+  }
+  const direction = [];
+  for (const a of arrows.sort((a,b)=>b.length-a.length)) {
+    if (direction.length === 3) break;
+    if (Math.hypot(a.x-start[0],a.y-start[1]) < 90 ||
+        direction.some(b=>Math.hypot(b.x-a.x,b.y-a.y)<220)) continue;
+    direction.push(a);
+  }
   const map = el('outline');
   map.setAttribute('viewBox',[-45,-45,width*scale+90,height*scale+90].join(' '));
   map.setAttribute('aria-label',track.name+' circuit layout with start and finish');
@@ -40,6 +53,8 @@ function outline(track) {
       <use href="#course" stroke="#626267" stroke-width="23"/>
       <use href="#course" stroke="white" stroke-width="16"/>
     </g>
+    ${direction.map(a=>`<path transform="translate(${a.x} ${a.y}) rotate(${a.angle})"
+      fill="#e10600" d="M-15 -8h12L7 0-3 8h-12l10-8z"/>`).join('')}
     <g transform="translate(${start})">
       <rect x="-26" y="-20" width="52" height="40" rx="5" fill="#e10600"/>
       <rect x="-18" y="-12" width="36" height="24" fill="url(#checks)"/>
@@ -53,7 +68,7 @@ export function displayTrack(id, length) {
   el('flag').hidden = !t;
   el('country').textContent = t?.country ?? 'F1 25';
   el('venue').textContent = t?.name ?? 'Track '+id;
-  el('outline').hidden = !t;
+  el('outline').toggleAttribute('hidden',!t);
   document.querySelector('.key').hidden = !t;
   if (!t) {
     el('track-detail').textContent = 'Map unavailable for this track';

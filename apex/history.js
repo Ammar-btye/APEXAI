@@ -16,15 +16,19 @@ function newest(a, b) {
   return Date.parse(b.createdAt) - Date.parse(a.createdAt);
 }
 
-function read(storage) {
-  const sessions = JSON.parse(storage.getItem(key) ?? '[]');
+function scopedKey(driver) {
+  return driver ? key+'.'+driver : key;
+}
+
+function read(storage,driver) {
+  const sessions = JSON.parse(storage.getItem(scopedKey(driver)) ?? '[]');
   if (!Array.isArray(sessions)) throw new TypeError('Unrecognized session history');
   return sessions;
 }
 
-export function loadSessions(storage) {
+export function loadSessions(storage,driver) {
   try {
-    return read(storage).filter(validSession).sort(newest).slice(0, limit);
+    return read(storage,driver).filter(s=>validSession(s) && s.driver === driver).sort(newest).slice(0, limit);
   } catch {
     return [];
   }
@@ -33,12 +37,12 @@ export function loadSessions(storage) {
 export function saveSession(storage, session) {
   if (!validSession(session) || !session.laps.length) return false;
   try {
-    const sessions = read(storage);
+    const sessions = read(storage,session.driver);
     if (!sessions.every(validSession)) return false;
     const retained = [session, ...sessions.filter(s => s.id !== session.id)]
       .sort(newest).slice(0, limit);
     if (!retained.includes(session)) return false;
-    storage.setItem(key, JSON.stringify(retained));
+    storage.setItem(scopedKey(session.driver), JSON.stringify(retained));
     return true;
   } catch {
     return false;
@@ -67,7 +71,7 @@ function issues(samples) {
 
 // Use the engine's classifications so thresholds stay consistent between views.
 export function profile(sessions) {
-  const keys = ['source', 'circuit', 'conditions', 'setup'];
+  const keys = ['driver','source', 'circuit', 'conditions', 'setup'];
   const comparable = sessions.filter(s => keys.every(key => s[key] === sessions[0][key]));
   const laps = comparable.flatMap(s => s.laps.filter(l => l.valid));
   const samples = observations(laps);

@@ -3,11 +3,15 @@ import { loadSessions, saveSession } from '../history.js';
 import { Voice } from '../voice.js';
 import { renderGarage, openGarage } from './garage.js';
 import { drawCharts } from './charts.js';
+import { tracks, displayTrack, showPosition, setupEngineer, briefing } from './track.js';
+import { connectDriver } from './pairing.js';
 
 const el = id => document.getElementById(id);
+const radio = setupEngineer();
+el('guide').onclick = () => el('instructions').showModal();
 let storage;
 try { storage = window.localStorage; } catch { /* private browsing */ }
-let sessions = loadSessions(storage).filter(s => s.source === 'live');
+let driver, sessions = [];
 let run, interrupted, last, timer, expires, level = 2, latest;
 const synth = window.speechSynthesis;
 const localVoice = () => synth?.getVoices().find(v => v.localService && /^en/i.test(v.lang));
@@ -25,6 +29,8 @@ function silence() {
   el('message').textContent = '';
 }
 function disconnect(reason) {
+  if (radio.open) radio.close();
+  el('preview-link').hidden = false;
   clearTimeout(timer);
   silence();
   if (run) {
@@ -48,6 +54,9 @@ function refresh(savedLap) {
   el('summary').textContent = run.record.laps.length+' completed laps\n'+
     (run.best ? 'Best '+(run.best.ms/1000).toFixed(3)+' s · '+run.best.zones.length+' braking zones'
       : 'Waiting for a complete valid lap and setup data');
+  const previous = run.record.laps.at(-1);
+  el('last-time').textContent = previous ? 'Last lap · '+(previous.ms/1000).toFixed(3)+' s'+
+    (previous.valid?'':' · Invalid') : 'Last lap · —';
   renderGarage(run.record,sessions);
 }
 
@@ -57,6 +66,9 @@ function receive(s) {
   const changed = !run || run.key !== identity(s) || run.record.conditions !== s.conditions ||
     run.record.setup !== s.setup;
   if (changed) {
+    if (el('instructions').open) el('instructions').close();
+    el('preview-link').hidden = true;
+    displayTrack(s.track,s.length);
     silence();
     if (interrupted?.key === identity(s) && interrupted.record.setup === s.setup &&
         interrupted.record.conditions === s.conditions) {
@@ -64,14 +76,15 @@ function receive(s) {
       interrupted = null;
     } else {
       run = new LiveSession(s);
+      run.record.driver = driver.id;
       if (s.setup || interrupted?.key !== run.key) interrupted = null;
     }
     el('storage-status').textContent = '';
     el('waiting').hidden = true;
     el('live').hidden = el('nav').hidden = false;
-    el('status').textContent = 'Connected · F1 25';
+    el('status').textContent = driver.name+' · '+driver.device;
     el('status').classList.add('connected');
-    el('circuit').textContent = run.record.circuit;
+    el('circuit').textContent = tracks.get(s.track)?.name ?? run.record.circuit;
     el('mode').textContent = (s.mode === 18?'Time Trial':s.mode>=5 && s.mode<=14?'Qualifying':'F1 25')+' / '+s.conditions;
   }
   const {events,completed,inactive} = run.ingest(s);
@@ -82,6 +95,7 @@ function receive(s) {
       (last.event.priority === 1 && s.brake > .1))) silence();
   if (s.status === 0 && latest?.status !== 0) openGarage();
   latest = s;
+  showPosition(s);
   el('lap').textContent = 'Lap '+s.lap+' · S'+s.sector+(s.valid?'':' · Invalid');
   el('clock').textContent = (s.ms/1000).toFixed(3)+' s';
   el('distance').textContent = Math.round(s.distance)+' / '+s.length+' m · '+s.rpm+' rpm';
@@ -99,8 +113,21 @@ function receive(s) {
     clearTimeout(expires);
     expires = setTimeout(silence,event.seconds*1000);
   }
+  if (radio.open || changed || events.length || inactive) updateBriefing(inactive);
   drawCharts(run,s);
 }
+function updateBriefing(inactive) {
+  const s = latest;
+  const notes = (run.calls ?? []).slice(-4).reverse().map(call =>
+    (call.ms/1000).toFixed(1)+' s · '+call.text);
+  const context = 'Lap '+s.lap+' / Sector '+s.sector+' / '+(s.valid?'Valid':'Invalid');
+  const detail = s.speedKph+' km/h in gear '+el('gear').textContent+' · '+
+    Math.round(s.throttle*100)+'% throttle · '+Math.round(s.brake*100)+'% brake input';
+  briefing(context,inactive ?? last?.event.text ?? 'Monitoring inputs',detail,
+    notes.length ? notes : ['No coaching calls on this lap yet.']);
+}
+el('engineer').addEventListener('click',()=>updateBriefing(
+  latest && !run.samples.length ? el('message').textContent : null));
 el('channel').onchange = () => { if (run) drawCharts(run,latest); };
 el('garage').onclick = openGarage;
 el('repeat').onclick = () => {
@@ -127,12 +154,20 @@ document.addEventListener('keydown', e => {
   else el(({g:'garage',r:'repeat',c:'intensity',m:'mute'})[key])?.click();
 });
 
-const stream = new EventSource('/telemetry');
-stream.onerror = () => disconnect('Local receiver unavailable. Retrying automatically.');
-stream.onmessage = e => {
-  const {sample,sent,addresses,error,listening} = JSON.parse(e.data);
-  if (addresses) el('addresses').textContent = addresses.join('\n') || 'Check Wi-Fi settings';
-  if (error) disconnect('UDP receiver unavailable ('+error+'). Retrying automatically.');
-  if (listening) el('reason').textContent = 'Waiting for F1 25 telemetry from a console or PC.';
-  if (sample && Date.now()-sent < 500) receive(sample);
-};
+connectDriver(storage, {
+  select(next) {
+    disconnect('Select a driver and pair your console or PC.');
+    interrupted = null;
+    voice.level = 0;
+    el('mute').textContent = 'Enable voice · M';
+    driver = next;
+    sessions = driver ? loadSessions(storage,driver.id).filter(s=>s.source === 'live') : [];
+    el('garage-view').replaceChildren();
+    el('sessions').replaceChildren();
+    el('engineer-notes').replaceChildren();
+    delete el('engineer-notes').dataset.key;
+    el('engineer-call').textContent = '';
+    el('engineer-detail').textContent = '';
+  },
+  disconnect, receive,
+});

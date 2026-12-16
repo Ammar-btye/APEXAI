@@ -1,6 +1,7 @@
 import { createSocket } from 'node:dgram';
 import { networkInterfaces } from 'node:os';
-import { createHash } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+import { Challenge, registry } from './pairing.js';
 import { decode } from './udp.js';
 
 const sizes = {1:753, 2:1285, 5:1133, 6:1352};
@@ -39,18 +40,20 @@ export function unpack(p) {
 }
 
 export class Feed {
+  constructor(allowedHost) {
+    this.allowedHost = allowedHost;
+  }
   pending = new Map();
   lastFrame = -1;
   accept(bytes, host, now) {
+    if (host !== this.allowedHost) return;
     const part = unpack(bytes);
     if (!part) return;
     const key = [host,part.session,part.player].join('/');
     if (part.kind === 1) {
       if (key !== this.key) {
-        if (this.host && host !== this.host && now-this.seen < 2000) return;
         this.pending.clear();
         this.key = key;
-        this.host = host;
         this.lastFrame = -1;
         this.info = this.setup = null;
       }
@@ -82,7 +85,6 @@ export class Feed {
     this.pending.set(part.frame,pair);
     if (!pair[2] || !pair[6] || pair[2].distance > this.info.length+10) return;
     this.lastFrame = part.frame;
-    this.seen = now;
     const sample = {...this.info,...pair[2],...pair[6],
       setup:this.setup && now-this.setupAt < 2000 ? this.setup.setup : null};
     delete sample.kind;
@@ -90,61 +92,164 @@ export class Feed {
   }
 }
 
-// Open UDP only while a local dashboard is subscribed. The browser treats
-// a connected event stream as transport only, never as simulator presence.
-export function bridge(port = 20777) {
-  const clients = new Set();
-  let socket, retry, status = {};
-  function broadcast(data) {
-    const chunk = 'data: '+JSON.stringify(data)+'\n\n';
-    for (const res of clients) if (!res.writableNeedDrain) res.write(chunk);
-  }
-  function start() {
-    const feed = new Feed();
-    socket = createSocket('udp4');
-    socket.on('message',(bytes,remote) => {
-      const sample = feed.accept(bytes,remote.address,performance.now());
-      if (sample) broadcast({sample, sent:Date.now()});
-    });
-    socket.on('error',error => {
-      status = {error:error.code};
-      broadcast(status);
-      socket.close();
-      socket = null;
-      retry = setTimeout(start,3000);
-    });
-    socket.on('listening',()=>{
-      status = {listening:socket.address().port};
-      broadcast(status);
-    });
-    socket.bind(port);
+// One tab owns a profile's receiver. Keep the pairing control channel and
+// stream local. A connected SSE client alone never opens a telemetry feed.
+function receiver(store,send,owners) {
+  let socket, entry, challenge, timer, feed, lastStatus, listening = false;
+  const feeds = new Map();
+  function cancel() {
+    clearInterval(timer);
+    feeds.clear();
+    challenge = null;
+    lastStatus = null;
   }
   function close() {
-    clearTimeout(retry);
+    cancel();
+    if (entry) owners.delete(entry.id);
     socket?.close();
-    socket = null;
-    status = {};
+    socket = entry = feed = null;
+    listening = false;
   }
-  return function middleware(req,res,next) {
-    if (req.url === '/apex/web' || req.url === '/apex/web/' || req.url === '/apex/web/index.html') {
+  function status() {
+    const progress = challenge?.progress(performance.now());
+    if (progress?.seconds === 0) cancel();
+    const pairing = {port:entry.port,host:entry.host,listening,
+      challenge:challenge ? progress : null,expired:progress?.seconds === 0};
+    const encoded = JSON.stringify(pairing);
+    if (lastStatus !== encoded && send({pairing})) lastStatus = encoded;
+  }
+  function accept(bytes,remote) {
+    const host = remote.address;
+    const now = performance.now();
+    if (entry.host) {
+      if (entry.host !== host) return;
+      const sample = feed.accept(bytes,host,now);
+      if (sample) send({sample,sent:Date.now()});
+      return;
+    }
+    if (!challenge) return;
+    if (!feeds.has(host)) {
+      if (feeds.size >= 8 || bytes[6] !== 1 || !unpack(bytes)) return;
+      feeds.set(host,new Feed(host));
+    }
+    const sample = feeds.get(host).accept(bytes,host,now);
+    if (sample) challenge.observe(host,sample,now);
+  }
+  function bind() {
+    const udp = createSocket('udp4');
+    socket = udp;
+    feed = new Feed(entry.host);
+    udp.on('message',(bytes,remote)=>{
+      if (socket === udp) accept(bytes,remote);
+    });
+    udp.on('error',error=>{
+      if (socket !== udp) return;
+      listening = false;
+      cancel();
+      socket = null;
+      udp.close();
+      status();
+      send({error:error.code});
+    });
+    udp.on('listening',()=>{
+      if (socket !== udp) return;
+      listening = true;
+      status();
+    });
+    udp.bind(entry.port);
+  }
+  function act({action,token,candidate,remember}) {
+    if (action === 'open') {
+      const profile = store.open(token);
+      if (owners.has(profile.id) && profile.id !== entry?.id) return 'Profile open in another tab';
+      close();
+      entry = profile;
+      owners.add(entry.id);
+      bind();
+    } else if (action === 'close') {
+      close();
+      return;
+    } else if (!entry) return 'Select a profile';
+    else if (action === 'forget') {
+      entry = store.remember(entry,null);
+      cancel();
+      feed = null;
+    } else if (action === 'port' && !socket) {
+      entry = store.assign(entry.id);
+      bind();
+    } else if (action === 'start' && !entry.host && listening) {
+      cancel();
+      challenge = new Challenge(performance.now());
+      timer = setInterval(status,150);
+    } else if (action === 'cancel') cancel();
+    else if (action === 'confirm' && challenge) {
+      const result = challenge.progress(performance.now());
+      if (!result.seconds || !candidate || candidate !== result.candidate)
+        return 'Check expired or source changed. Repeat the pedal check.';
+      entry = remember === true ? store.remember(entry,candidate) : {...entry,host:candidate};
+      feed = feeds.get(candidate);
+      cancel();
+    } else return 'Pairing action unavailable';
+    status();
+  }
+  return {act,close};
+}
+
+export function bridge(file) {
+  const store = registry(file);
+  const channels = new Map(), owners = new Set();
+  return async function middleware(req,res,next) {
+    if (['/apex/web','/apex/web/','/apex/web/index.html'].includes(req.url)) {
       res.writeHead(302,{Location:'/'});
       return res.end();
     }
-    if (req.url !== '/telemetry') return next();
+    if (!['/telemetry','/pairing'].includes(req.url)) return next();
+    const origin = 'http://'+req.headers.host;
     if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress) ||
-        (req.headers.origin && req.headers.origin !== 'http://'+req.headers.host)) {
+        !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host) ||
+        (req.headers.origin && req.headers.origin !== origin)) {
       res.writeHead(403);
       return res.end();
     }
-    res.writeHead(200, {'Content-Type':'text/event-stream','Cache-Control':'no-store'});
+    res.setHeader('Cache-Control','no-store');
+    if (req.url === '/pairing') {
+      if (req.method !== 'POST' || req.headers.origin !== origin ||
+          req.headers['content-type'] !== 'application/json') {
+        res.writeHead(403);
+        return res.end();
+      }
+      try {
+        let raw = '';
+        for await (const chunk of req) {
+          raw += chunk;
+          if (raw.length > 1024) throw new Error('Oversized request');
+        }
+        const body = JSON.parse(raw);
+        const channel = channels.get(body.channel);
+        const problem = channel ? channel.act(body) : 'Receiver disconnected';
+        res.writeHead(problem ? 409 : 204);
+        return res.end(problem);
+      } catch {
+        res.writeHead(400);
+        return res.end('Could not update pairing. Check local storage permissions.');
+      }
+    }
+    if (req.method !== 'GET') return res.writeHead(405).end();
+    res.writeHead(200, {'Content-Type':'text/event-stream'});
+    function send(data) {
+      if (res.writableNeedDrain || res.destroyed) return false;
+      res.write('data: '+JSON.stringify(data)+'\n\n');
+      return true;
+    }
+    const channel = randomUUID();
+    const client = receiver(store,send,owners);
+    channels.set(channel,client);
     const addresses = Object.values(networkInterfaces()).flat()
       .filter(a => !a.internal && a.family === 'IPv4').map(a => a.address);
-    res.write('data: '+JSON.stringify({addresses,...status})+'\n\n');
-    clients.add(res);
-    if (clients.size === 1) start();
+    send({addresses,channel});
     res.on('close',()=>{
-      clients.delete(res);
-      if (!clients.size) close();
+      channels.delete(channel);
+      client.close();
     });
   };
 }

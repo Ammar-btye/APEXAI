@@ -13,6 +13,8 @@
       <small class="status" id="status">Offline</small>
       <a class="page-link" href="/online.html" id="preview-link">Online preview <span aria-hidden="true">↗</span></a>
       <nav hidden id="nav" aria-label="Dashboard">
+        <button id="switch-driver">Switch driver</button>
+        <button id="unpair">Forget device</button>
         <a href="#pit-wall">Pit wall</a>
         <a href="#debrief">History</a>
         <a href="#profile">Driver profile</a>
@@ -29,16 +31,34 @@
           </svg>
         </div>
         <h1>No connection <br>established</h1>
-        <p id="reason" role="status">Waiting for F1 25 telemetry from a console or PC.</p>
+        <p id="reason" role="status">Select a driver and pair your console or PC.</p>
       </div>
       <section class="receiver">
         <div class="setup-heading">
-          <h2>UDP settings</h2>
+          <h2>Device pairing</h2>
           <button id="guide" aria-haspopup="dialog" aria-controls="instructions">How to connect <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="pair-controls">
+          <select id="drivers" aria-label="Driver profile"><option value="">New driver</option></select>
+          <form id="driver-form">
+            <input id="driver-name" aria-label="Driver name" placeholder="Driver name" maxlength="32" required>
+            <select id="device" aria-label="Device"><option>PS5</option><option>PC</option></select>
+            <button type="submit">Create profile</button>
+          </form>
+          <button hidden id="start-check">Pair device</button>
+          <button hidden id="retry-port">Assign new port</button>
+          <button hidden id="forget">Forget device</button>
+        </div>
+        <p id="pair-info" role="status">Looking for the local receiver…</p>
+        <div id="challenge" class="pair-controls" hidden>
+          <strong id="count"></strong>
+          <label><input type="checkbox" id="remember" checked> Remember this device on this network</label>
+          <button id="confirm" hidden>Confirm device</button>
+          <button id="cancel">Cancel</button>
         </div>
         <dl class="settings">
           <div><dt>Destination IP</dt><dd id="addresses">Checking receiver…</dd></div>
-          <div><dt>Port</dt><dd>20777</dd></div>
+          <div><dt>Driver port</dt><dd id="port">—</dd></div>
           <div><dt>Format</dt><dd>2025</dd></div>
           <div><dt>Send rate</dt><dd>20 Hz</dd></div>
         </dl>
@@ -50,8 +70,10 @@
         <ol>
           <li>Connect your Mac and the device running F1 25 to the same network.</li>
           <li>In F1 25, enable UDP telemetry and turn off broadcast.</li>
-          <li>Enter the Mac’s Wi-Fi IP shown under UDP settings. Use port 20777, the 2025 format and 20 Hz.</li>
-          <li>Start Time Trial or qualifying. Keep this page open for live feedback.</li>
+          <li>Create or select your local driver profile. Enter the Mac’s Wi-Fi IP and your assigned driver port in F1 25. Choose the 2025 format and 20 Hz.</li>
+          <li>Start Time Trial or qualifying. Stop the car, leave the game unpaused and release both pedals.</li>
+          <li>Select Pair device, follow the brake prompt and confirm your device’s IP. Use Forget device to pair again if the IP changes.</li>
+          <li>Use a trusted network. Remembering a device matches its address and port. Other people using this browser can access its driver profiles.</li>
         </ol>
       </dialog>
     </section>

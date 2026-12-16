@@ -22,7 +22,7 @@ export function drawCharts(run,s) {
   document.getElementById('delta').textContent = delta === null ?
     'No comparable time at this distance' : 'Estimated gap to best '+(delta>0?'+':'')+delta.toFixed(3)+' s';
   ctx.clearRect(0,0,700,160);
-  ctx.fillStyle = '#35434d';
+  ctx.fillStyle = '#39393b';
   for (const y of [8,80,152]) ctx.fillRect(0,y,700,1);
   function plot(samples,color) {
     ctx.beginPath();
@@ -35,6 +35,6 @@ export function drawCharts(run,s) {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
-  if (trace) plot(trace,'#8594a1');
-  plot(run.samples,'#66f4ce');
+  if (trace) plot(trace,'#aaa');
+  plot(run.samples,'#ff342c');
 }

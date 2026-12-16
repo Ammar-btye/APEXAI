@@ -4,14 +4,39 @@
 
 Use `npm run dev` or `npm run preview` after a build. Open the printed local
 URL on the computer receiving telemetry. The old /apex/web/ URL redirects there.
-The local server opens UDP 20777 while the dashboard is subscribed. Do not
-run the standalone diagnostic (`node apex/udp.js`) at the same time.
+Select or create a driver on the waiting screen. The server assigns a
+dedicated port in the range 30000–48999 per local profile. Each profile can
+use one receiver tab at a time. The separate diagnostic `node apex/udp.js`
+uses 20777 and is independent of the live app.
 
 Enable UDP in F1 25 on PS5 or PC. Select format 2025, unicast to the Mac's
-Wi-Fi IPv4 address, port 20777 and 20 Hz. If multiple addresses appear, use
+Wi-Fi IPv4 address, the assigned driver port and 20 Hz. If multiple addresses appear, use
 the one matching the Mac's Wi-Fi settings. Check local firewall permissions
-and Wi-Fi client isolation if the waiting screen persists. Use a trusted LAN
-with one game sending telemetry. The receiver cannot authenticate UDP senders.
+and Wi-Fi client isolation if the waiting screen persists.
+
+## Pairing and privacy
+
+In an unpaused session with the car stationary and both pedals released,
+choose **Pair device**. Complete the requested three to five presses within
+60 seconds. Press past 60% and release below 10% each time. Keep the car
+stopped and throttle released until you confirm the device's address.
+Address confirmation requires a fresh matching feed. Multiple matching
+senders invalidate the check. No samples reach coaching or history during
+verification. The device type is a user-selected label.
+
+With **Remember this device** enabled, the local server stores the port
+and sender IP under a digest of the browser's profile key in
+`.runtime/pairings.json`. Otherwise the binding lasts for the current
+receiver connection. A signal timeout never removes the sender filter.
+Use **Forget device** before changing networks or when the console address
+changes. This clears the address and preserves lap history. If a port is
+occupied, assigning another requires updating F1 25 and repeating pairing.
+
+Use a trusted LAN. The pairing helps prevent accidental mix-ups. UDP does
+not prove console identity. Another device with the same address and port
+could be mistaken for the paired console after address reassignment. Profiles
+are local browser preferences. Anyone using that browser profile can select
+a saved driver. Use separate browser or OS accounts for private access.
 
 A browser connection alone leaves the dashboard on **No connection established**.
 The bridge in apex/bridge.js validates the packed
@@ -24,6 +49,13 @@ a fresh matched sample closes the live view and cancels speech. The receiver
 keeps listening. Interrupted laps cannot become a reference from partial data.
 
 ## Feedback while driving
+
+The live page selects its circuit using the track ID from the session packet.
+The 2D schematic uses a local outline and estimates car position from the
+fraction of lap distance covered. Layouts and start positions may differ
+from the game. Unknown track IDs display a map-unavailable message.
+The separate `/online.html` page offers manual circuit selection for design
+review. Its timing fields stay empty and its engineer panel explains the view.
 
 Time Trial and qualifying support in-lap feedback. The first lap can trigger
 shift-light and pedal-overlap cues and a minimum speed and gear report when
@@ -44,8 +76,9 @@ metres from the start line. The live chart estimates time differences by
 distance. The app has no measured racing line, tyre model or validated
 optimal targets. Comparing times alone cannot attribute gains to coaching.
 
-The garage displays up to eight recent locally stored sessions, filtered to
-live data. The current browser profile is assumed to represent one driver.
+The garage displays up to eight recent sessions per local driver, filtered to
+live data. Keep using the same browser and local dashboard URL. Older sessions
+without a driver ID stay separate and are never assigned automatically.
 History is for review. New game sessions establish their own reference.
 Storage quota failures are displayed. Fixture generators and replay tools
 are isolated from the dashboard and serve development tests only.

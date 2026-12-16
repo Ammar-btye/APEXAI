@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { bridge } from './apex/bridge.js';
 
 function connect(server) {
-  server.middlewares.use(bridge());
+  server.middlewares.use(bridge(fileURLToPath(new URL('./.runtime/pairings.json',import.meta.url))));
 }
 
 export default defineConfig({

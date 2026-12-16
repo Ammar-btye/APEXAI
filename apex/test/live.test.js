@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
 import { Feed, bridge } from '../bridge.js';
 import { LiveSession } from '../live.js';
 import { simulate } from '../scenario.js';
@@ -30,7 +31,7 @@ function packet(id, frame=1) {
 }
 
 test('live feed requires fresh session and matching player, sender, session and frame',()=>{
-  const feed = new Feed();
+  const feed = new Feed('a');
   const push = (p,t=0,host='a')=>feed.accept(p,host,t);
   assert.equal(push(packet(6)),undefined);
   push(packet(1));
@@ -55,10 +56,14 @@ test('live feed requires fresh session and matching player, sender, session and 
   assert.equal(push(packet(2)),undefined);
   assert.equal(push(packet(2,2),300),undefined);
   assert.equal(push(packet(6,2),2200),undefined);
+  for (const id of [1,2,6]) assert.equal(push(packet(id,5),6000,'b'),undefined);
+  push(packet(1,6),6100);
+  push(packet(2,6),6100);
+  assert.equal(push(packet(6,6),6100).lap,5);
 });
 
-test('UDP loopback carries matched player telemetry to the local event stream', {timeout:5000},async t=>{
-  const middleware = bridge(0);
+test('UDP loopback withholds telemetry until pedal check and source confirmation', {timeout:6000},async t=>{
+  const middleware = bridge();
   const server = createServer((req,res)=>middleware(req,res,()=>res.end()));
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -70,7 +75,15 @@ test('UDP loopback carries matched player telemetry to the local event stream', 
     server.closeAllConnections();
     server.close();
   });
-  const response = await fetch('http://127.0.0.1:'+server.address().port+'/telemetry',{signal:controller.signal});
+  const origin = 'http://127.0.0.1:'+server.address().port;
+  const response = await fetch(origin+'/telemetry',{signal:controller.signal});
+  let channel,started=false,confirmed=false,checking=false;
+  async function command(action,fields={},expected=204) {
+    const result = await fetch(origin+'/pairing',{method:'POST',
+      headers:{origin,'Content-Type':'application/json'},
+      body:JSON.stringify({channel,action,...fields})});
+    assert.equal(result.status,expected);
+  }
   let pending = '';
   for await (const chunk of response.body) {
     pending += Buffer.from(chunk).toString();
@@ -78,8 +91,37 @@ test('UDP loopback carries matched player telemetry to the local event stream', 
     pending = lines.pop();
     for (const line of lines) {
       const event = JSON.parse(line.slice(6));
-      if (event.listening) for (const id of [1,2,6]) sender.send(packet(id),event.listening,'127.0.0.1');
+      if (event.channel) {
+        channel = event.channel;
+        await command('open',{token:randomUUID()});
+      }
+      const p = event.pairing;
+      if (p?.listening && !started) {
+        started = true;
+        await command('start');
+        await command('confirm',{candidate:'127.0.0.1'},409);
+      }
+      if (p?.challenge && !checking) {
+        checking = true;
+        sender.send(packet(1),p.port,'127.0.0.1');
+        for (let frame=0;frame<=2*p.challenge.target;frame++) {
+          const controls = packet(6,frame);
+          controls.writeUInt16LE(0,149);
+          controls.writeFloatLE(0,151);
+          controls.writeFloatLE(frame%2,159);
+          sender.send(packet(2,frame),p.port,'127.0.0.1');
+          sender.send(controls,p.port,'127.0.0.1');
+        }
+      }
+      if (p?.challenge?.candidate && !confirmed) {
+        assert.equal(p.challenge.candidate,'127.0.0.1');
+        await command('confirm',{candidate:'127.0.0.2'},409);
+        await command('confirm',{candidate:p.challenge.candidate,remember:true});
+        confirmed=true;
+      }
+      if (p?.host) for (const id of [1,2,6]) sender.send(packet(id,30),p.port,'127.0.0.1');
       if (event.sample) {
+        assert.ok(confirmed);
         assert.equal(event.sample.lap,5);
         assert.equal(event.sample.speedKph,220);
         return;
