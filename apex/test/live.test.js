@@ -1,3 +1,4 @@
+import { accounts } from '../accounts.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -63,7 +64,10 @@ test('live feed requires fresh session and matching player, sender, session and 
 });
 
 test('UDP loopback withholds telemetry until pedal check and source confirmation', {timeout:6000},async t=>{
-  const middleware = bridge();
+  let code;
+  const users = accounts(undefined,(_,value)=>{code=value;});
+  t.after(()=>users.close());
+  const middleware = bridge(undefined,users);
   const server = createServer((req,res)=>middleware(req,res,()=>res.end()));
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -76,9 +80,12 @@ test('UDP loopback withholds telemetry until pedal check and source confirmation
     server.close();
   });
   const origin = 'http://127.0.0.1:'+server.address().port;
-  const signup = await fetch(origin+'/api/auth/sign-up/email',{method:'POST',
+  const password=randomUUID();
+  const register = extra=>fetch(origin+'/api/auth/sign-up/email',{method:'POST',
     headers:{origin,'content-type':'application/json'},
-    body:JSON.stringify({email:'driver@example.com',name:'Driver',password:randomUUID()})});
+    body:JSON.stringify({email:'driver@example.com',name:'Driver',password,...extra})});
+  const {challenge} = await (await register({})).json();
+  const signup = await register({challenge,code});
   const cookie = signup.headers.get('set-cookie').split(';')[0];
   const result = await fetch(origin+'/account',{method:'POST',headers:{origin,cookie,'content-type':'application/json'},
     body:JSON.stringify({action:'create',device:'PS5',name:'Driver'})});

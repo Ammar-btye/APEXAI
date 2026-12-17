@@ -25,7 +25,8 @@ test('two companion processes can initialize the same account database',async t=
 async function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(),'apex-login-'));
   const file = join(dir,'account.db');
-  const users = accounts(file);
+  const inbox = new Map();
+  const users = accounts(file,(email,code)=>inbox.set(email,code));
   const server = createServer(bridge(undefined,users));
   server.listen(0,'127.0.0.1');
   await once(server,'listening');
@@ -47,9 +48,14 @@ async function fixture(t) {
     const response = await call('/api/auth/'+(create?'sign-up':'sign-in')+'/email',null,
       {name:'Driver',email,password});
     assert.equal(response.status,200);
-    return response.headers.get('set-cookie').split(';')[0];
+    assert.equal(response.headers.get('set-cookie'),null);
+    const {challenge} = await response.json();
+    const verified = await call('/api/auth/'+(create?'sign-up':'sign-in')+'/email',null,
+      {name:'Driver',email,password,challenge,code:inbox.get(email)});
+    assert.equal(verified.status,200,await verified.text());
+    return verified.headers.get('set-cookie').split(';')[0];
   }
-  return {call,sign,origin,file};
+  return {call,sign,origin,file,inbox};
 }
 
 test('account boundaries survive restart, deny foreign drivers and preserve lap history',async t=>{
@@ -104,4 +110,61 @@ test('logged out requests and foreign pairing commands fail, logout ends the rec
   assert.ok((await reader.read()).done);
   assert.equal((await call('/telemetry',a)).status,401);
   assert.equal((await call('/account',a,{action:'select',id:driver.id})).status,401);
+});
+
+test('email codes are required, bounded and single use',async t=>{
+  const {call,inbox}=await fixture(t);
+  const body={name:'Driver',email:'driver@example.org',password:randomUUID()};
+  const post=extra=>call('/api/auth/sign-up/email',null,{...body,...extra});
+  for (const email of ['empty','a@localhost','@gmail.com','one@two..com','a@@b.com'])
+    assert.equal((await post({email})).status,400);
+  assert.equal(inbox.size,0);
+  const {challenge}=await (await post()).json();
+  const code=inbox.get(body.email);
+  assert.match(code,/^\d{6}$/);
+  assert.equal((await post()).status,429);
+  assert.equal((await post({challenge,code,password:randomUUID()})).status,400);
+  const success=await post({challenge,code});
+  assert.ok(success.headers.get('set-cookie'));
+  assert.equal((await post({challenge,code})).status,400);
+  body.email='second@example.com';
+  const next=await (await post()).json();
+  for (let i=0;i<5;i++) assert.equal((await post({...next,code:'wrong'})).status,400);
+  assert.equal((await post({...next,code:inbox.get(body.email)})).status,400);
+});
+
+test('replacement, cancellation and expiry invalidate codes',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:Date.now()});
+  const {call,inbox}=await fixture(t);
+  const body={name:'Driver',email:'verify@example.com',password:randomUUID()};
+  const post=extra=>call('/api/auth/sign-up/email',null,{...body,...extra});
+  async function issue() {
+    const response=await post();
+    assert.equal(response.status,200);
+    return {challenge:(await response.json()).challenge,code:inbox.get(body.email)};
+  }
+  const first=await issue();
+  t.mock.timers.tick(61000);
+  const second=await issue();
+  assert.equal((await post(first)).status,400);
+  await post({challenge:second.challenge,cancel:true});
+  assert.equal((await post(second)).status,400);
+  t.mock.timers.tick(61000);
+  const third=await issue();
+  t.mock.timers.tick(600001);
+  assert.equal((await post(third)).status,400);
+});
+
+test('delivery errors block sessions and a pending account can retry',async t=>{
+  const {call,inbox}=await fixture(t);
+  const body={name:'Driver',email:'retry@example.org',password:randomUUID()};
+  inbox.set=()=>{throw new Error('mail offline');};
+  const failed=await call('/api/auth/sign-up/email',null,body);
+  assert.equal(failed.status,503);
+  assert.equal(failed.headers.get('set-cookie'),null);
+  delete inbox.set;
+  const path='/api/auth/sign-in/email';
+  const {challenge}=await (await call(path,null,body)).json();
+  const verified=await call(path,null,{...body,challenge,code:inbox.get(body.email)});
+  assert.ok(verified.headers.get('set-cookie'));
 });

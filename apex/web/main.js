@@ -1,3 +1,4 @@
+import './car-color.js';
 import { LiveSession, identity } from '../live.js';
 import { accountAction, signIn } from './account.js';
 import { Voice } from '../voice.js';
@@ -28,6 +29,7 @@ function silence() {
   el('message').textContent = '';
 }
 function disconnect(reason) {
+  el('car-key').open = false;
   if (radio.open) radio.close();
   el('preview-link').hidden = false;
   clearTimeout(timer);

@@ -1,3 +1,4 @@
+import { validEmail } from './email.js';
 const el = id => document.getElementById(id);
 
 async function request(url,body) {
@@ -48,24 +49,69 @@ export async function signIn() {
     el('switch-login').textContent = register ? 'Already registered? Sign in' : 'Create an account';
     error.textContent = '';
   };
-  form.onsubmit = async event => {
-    event.preventDefault();
-    submit.disabled = true;
-    error.textContent = '';
-    const name = el('account-name').value.trim();
+  const input = el('login-code');
+  const resend = el('resend-code');
+  const change = el('change-email');
+  const info = el('login-info');
+  const intro = info.textContent;
+  let challenge, timer, deadline=0;
+  function countdown() {
+    const seconds = Math.ceil((deadline-Date.now())/1000);
+    resend.disabled = seconds>0;
+    resend.textContent = seconds>0 ? 'Resend code in '+seconds+'s' : 'Resend code';
+    if (seconds<=0) clearInterval(timer);
+  }
+  function showStep(id) {
+    clearInterval(timer);
+    challenge=id;
+    const verifying=!!id;
+    for (const field of ['email-field','password-field','switch-login','providers']) el(field).hidden=verifying;
+    el('name-field').hidden=el('password-hint').hidden=verifying || !register;
+    el('code-field').hidden=input.disabled=resend.hidden=change.hidden=!verifying;
+    input.required=verifying;
+    input.value='';
+    const label=register?'Create account':'Sign in';
+    el('access-title').textContent=verifying?'Verify your email':label;
+    submit.textContent=verifying?'Verify email':label;
+    info.textContent=verifying?'Enter the code sent to '+el('email').value.trim()+'. It expires in 10 minutes.':intro;
+    if (verifying) {
+      deadline=Date.now()+60000;
+      timer=setInterval(countdown,1000);
+      timer.unref?.();
+      countdown();
+      input.focus();
+    } else el('email').focus();
+  }
+  async function send(action) {
+    if (submit.disabled) return;
+    submit.disabled=change.disabled=resend.disabled=el('switch-login').disabled=true;
+    error.textContent='';
+    for (const field of ['account-name','email','password']) el(field).readOnly=true;
+    const name=el('account-name').value.trim();
+    const email=el('email').value.trim();
     try {
+      if (!validEmail(email)) throw new Error('Enter a valid email address, such as driver@example.com.');
       if (register && !name) throw new Error('Enter your driver name.');
-      const data = await request('/api/auth/'+(register?'sign-up':'sign-in')+'/email',{
-        email:el('email').value.trim(),password:el('password').value,
-        ...(register ? {name} : {rememberMe:true}),
-      });
-      if (!data.user) throw new Error('Sign-in failed. Check your credentials.');
+      const body={email,password:el('password').value,...(register?{name}:{})};
+      if (challenge && action==='submit') Object.assign(body,{challenge,code:input.value.trim()});
+      if (action==='cancel') Object.assign(body,{challenge,cancel:true});
+      const data=await request('/api/auth/'+(register?'sign-up':'sign-in')+'/email',body);
+      if (action==='cancel') return showStep(null);
+      if (data.challenge) return showStep(data.challenge);
+      if (!data.verified) throw new Error('Sign-in failed. Check your credentials.');
+      clearInterval(timer);
       location.replace('/');
     } catch (problem) {
-      error.textContent = problem.message;
-      submit.disabled = false;
+      error.textContent=problem.message;
+    } finally {
+      submit.disabled=change.disabled=el('switch-login').disabled=false;
+      for (const field of ['account-name','email','password']) el(field).readOnly=!!challenge;
+      if (challenge) countdown();
     }
-  };
+  }
+  form.onsubmit=event=>{event.preventDefault();return send('submit');};
+  resend.onclick=()=>send('resend');
+  change.onclick=()=>send('cancel');
   for (const provider of account.providers) {
     const button = document.createElement('button');
     button.type = 'button';

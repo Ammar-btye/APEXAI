@@ -5,67 +5,34 @@
 The dashboard requires an ApexAI account. Create one with a driver name, email
 and a password of 12–128 characters. Use an independent password for ApexAI.
 The local companion uses Better Auth. Email identifies your account.
-The current build does not send verification or password reset emails.
+Registration and each password sign-in require a temporary email code.
 No PlayStation credentials are used.
 Sign out to end the session and close its receiver streams. The separate
 online preview remains public and contains no account data.
 
-### Email verification requirements
+### Email verification
 
-**Status — planned for email and password registration.** Before opening
-the dashboard, a new driver must confirm access to the inbox they entered.
-The public preview remains available without an account.
+Configure a Resend API key and an approved sender in the root `.env.local`,
+then restart the companion. Keep both variables server-side.
 
-1. **Check the address.** Trim surrounding spaces and validate the email
-   format in the form and on the server. Reject blank or malformed addresses
-   before creating an account or sending mail. Show “Enter a valid email
-   address, such as driver@example.com.” Keep the other fields intact.
-2. **Send a code.** When the driver selects **Create account** and all fields
-   pass validation, save the account as pending with `emailVerified = false`.
-   Email a random six-digit code to that address with the subject “Your
-   ApexAI verification code”. Include the expiry time and instructions to
-   ignore the message if the recipient did not request it.
-3. **Verify on the same page.** Replace the registration fields with a
-   **Verify your email** step. Show the destination address, a labeled
-   **6-digit code** field and a **Verify email** button. Accept typing,
-   pasting and one-time-code autofill. Preserve leading zeros. Offer
-   **Resend code** and **Change email** without leaving the page.
-4. **Unlock the account.** The server must match the code to the pending
-   account, email address and verification purpose. On success, consume the
-   code once and set `apexai."user"."emailVerified"` to true before issuing
-   a session. Open the dashboard with “No connection established” until
-   paired telemetry arrives. Verified drivers can sign in normally thereafter.
+```dotenv
+RESEND_API_KEY=your_private_key
+APEX_EMAIL_FROM=ApexAI <login@your-verified-domain.example>
+```
 
-#### Recovery and abuse prevention
+The server checks the email format and password before sending a six-digit
+code. Enter it on the same page within 10 minutes. After five failed attempts
+request another code. Resends have a 60-second cooldown and replace the old
+code. Changing the address cancels the challenge. Only a keyed digest lives
+in companion memory. A restart discards codes, so sign in again to resume.
+If delivery fails, no session is issued. Pending accounts can sign in with
+their original credentials once mail delivery is working.
 
-- A code expires after 10 minutes or five incorrect attempts. Show a clear
-  error and let the driver retry or request a new code. Reject expired,
-  replaced and previously used codes.
-- Allow a resend after 60 seconds. Show the remaining wait and enforce it on
-  the server. Limit requests per address and source. Resending or changing
-  the address invalidates the previous code. Validate the new address again.
-- If the email service rejects the send, keep the account pending and show
-  “We couldn’t send your code. Check the email address and try again.”
-  Never display the code in the app, return it in an API response or log it.
-  Store only a protected digest of the code on the server.
-- After a refresh or interrupted registration, signing in with valid
-  credentials for a pending account must resume verification. Block access
-  to private profiles, pairing, telemetry and history until verification
-  succeeds. A repeat registration must never overwrite an existing account
-  or expose whether the address is registered.
-
-#### Acceptance checks
-
-| Test | Expected result |
-| --- | --- |
-| Submit an invalid address directly to the API | No account or email is created. |
-| Register with a test inbox | A code arrives and the same page prompts for it. Private routes remain blocked. |
-| Try a wrong, expired, superseded or different account’s code | The account stays pending and no session is issued. |
-| Correct a mistyped address | Only the code sent to the corrected address works. |
-| Enter the latest valid code, then replay it | The first submission verifies the account. The replay fails. |
-| Sign out and sign back in | The verified driver can access their own dashboard without another code. |
-
-Implementation reference — [Better Auth email OTP](https://www.better-auth.com/docs/plugins/email-otp).
+In Neon, `apexai.accounts` stores the driver name, email and Better Auth
+password hash for password credentials. Its `userId` references the existing
+user identity shared by profiles, preferences and sign-in sessions. Postgres
+triggers keep the name and email synchronized. Passwords cannot be retrieved.
+Social sign-in uses the provider's own authentication flow.
 
 ## Neon Postgres
 
@@ -100,12 +67,11 @@ automatically. A failed Postgres connection does not switch to SQLite.
 
 ### Verify a Neon deployment
 
-Run `npm run build`, then `npm run preview -- --port 4185 --strictPort`.
-In a second terminal run `npm run db:check` against that preview. This explicit
-integration check creates temporary accounts, writes a sample lap, checks the
-database and sign-in flow, verifies account isolation, and removes its test
-accounts. Run it with the same environment as the preview. The regular
-`npm test` suite uses temporary local databases.
+Run `npm run db:check` after migration. It starts a temporary loopback
+companion with a simulated inbox, creates temporary accounts, verifies
+password sign-in, driver isolation and lap history, then removes the test
+accounts. It does not test external delivery. The regular `npm test` suite
+uses temporary local databases.
 
 ### Optional social sign-in
 

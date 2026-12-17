@@ -34,9 +34,13 @@ export function signingSecret(file) {
 
 export const authOptions = {
   appName:'ApexAI',
-  emailAndPassword:{enabled:true,minPasswordLength:12,maxPasswordLength:128},
+  emailAndPassword:{autoSignIn:false,requireEmailVerification:true,enabled:true,minPasswordLength:12,maxPasswordLength:128},
   account:{accountLinking:{enabled:false}},
   advanced:{cookiePrefix:'apexai',ipAddress:{ipAddressHeaders:['x-apex-address']}},
   rateLimit:{enabled:true,storage:'database',window:60,max:90},
   session:{expiresIn:30*24*3600},
+};
+
+export const postgresOptions = {
+  ...authOptions,account:{...authOptions.account,modelName:'accounts'},
 };

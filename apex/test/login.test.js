@@ -23,7 +23,7 @@ test('signed-out UI supports account creation, login errors and configured socia
     const payload = opts.body && JSON.parse(opts.body);
     if (url === '/account') return {ok:true,json:async()=>({providers:['google']})};
     if (url === '/api/auth/sign-up/email' && payload.name === 'Ammar')
-      return {ok:true,json:async()=>({user:{name:'Ammar'}})};
+      return {ok:true,json:async()=>(payload.code==='012345'?{verified:true}:{challenge:'abc'})};
     return {ok:false,json:async()=>({message:'Invalid email or password'})};
   };
   assert.equal(await signIn(),undefined);
@@ -40,5 +40,9 @@ test('signed-out UI supports account creation, login errors and configured socia
   el('account-name').value = 'Ammar';
   await submit();
   assert.deepEqual(requests,['/account','/api/auth/sign-in/email','/api/auth/sign-up/email']);
+  assert.equal(redirect,undefined);
+  assert.equal(el('code-field').hidden,false);
+  el('login-code').value='012345';
+  await submit();
   assert.equal(redirect,'/');
 });

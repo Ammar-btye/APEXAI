@@ -12,10 +12,12 @@ for the side panel. This page never subscribes to telemetry or saves laps.
 
 Use Node.js 22.13+ or 24 LTS. Run `npm install`. For Neon Postgres, follow the
 [database setup](docs/apexai.md#neon-postgres) before the first start.
+Configure [email delivery](docs/apexai.md#email-verification) for verification codes.
 Run `npm run dev` and open the printed local address. Keep the tab open
 during your session. Without `DATABASE_URL`, accounts use a separate SQLite file.
 
 1. Create an ApexAI account with a driver name, email and password.
+   Enter the six-digit email code when registering and each time you sign in.
    Sign out before sharing the computer. Put both devices on the same trusted network.
 2. Add a PS5 or PC to your account. Enter the displayed
    Mac Wi-Fi IPv4 address and driver port in F1 25. Enable UDP telemetry,

@@ -1,10 +1,11 @@
+import { verification, mailer } from './verification.js';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, chmodSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Kysely } from 'kysely';
 import { NodeSqliteDialect } from '@better-auth/kysely-adapter/node-sqlite-dialect';
-import { authOptions, authDatabase, postgres } from './database.js';
+import { postgresOptions, authOptions, authDatabase, postgres } from './database.js';
 import { betterAuth } from 'better-auth';
 import { getMigrations } from 'better-auth/db/migration';
 import { fromNodeHeaders, toNodeHandler } from 'better-auth/node';
@@ -34,7 +35,7 @@ export function localOrigin(req) {
     && Number(host.split(':').at(-1)) === req.socket.localPort) return 'http://'+host;
 }
 
-export function accounts(file = ':memory:') {
+export function accounts(file = ':memory:',send=mailer(process.env)) {
   if (file !== ':memory:') mkdirSync(dirname(file),{recursive:true,mode:0o700});
   const db = new DatabaseSync(file);
   if (file !== ':memory:') chmodSync(file,0o600);
@@ -68,16 +69,17 @@ export function accounts(file = ':memory:') {
     }
   }
   const queries = new Kysely({dialect:new NodeSqliteDialect({database:db})});
-  return accountService(queries,config,migrate(),()=>db.close());
+  return accountService(queries,config,migrate(),()=>db.close(),send,'account');
 }
 
-export function postgresAccounts(url,secret) {
+export function postgresAccounts(url,secret,send=mailer(process.env)) {
   const db = postgres(url);
-  const config = {...authOptions,database:authDatabase(db),secret};
-  return accountService(db.withSchema('apexai'),config,Promise.resolve(),()=>db.destroy());
+  const config = {...postgresOptions,database:authDatabase(db),secret};
+  return accountService(db.withSchema('apexai'),config,Promise.resolve(),()=>db.destroy(),send,'accounts');
 }
 
-function accountService(db,config,ready,close) {
+function accountService(db,config,ready,close,send,table) {
+  const authenticate = verification(db,table,send);
   const instances = new Map();
   function authFor(origin) {
     if (!instances.has(origin)) {
@@ -158,7 +160,14 @@ function accountService(db,config,ready,close) {
     async handle(req,res,origin) {
       await ready;
       req.headers['x-apex-address'] = req.socket.remoteAddress;
-      return authFor(origin).handle(req,res);
+      const path = new URL(req.url,origin).pathname;
+      const instance = authFor(origin);
+      if (path === '/api/auth/sign-up/email' || path === '/api/auth/sign-in/email')
+        return authenticate(req,res,instance.auth,path.includes('sign-up'));
+      if (!['/api/auth/sign-out','/api/auth/sign-in/social','/api/auth/callback/google',
+        '/api/auth/callback/apple','/api/auth/get-session'].includes(path))
+        return res.writeHead(404).end();
+      return instance.handle(req,res);
     },
     async describe(user,origin) {
       const [drivers,preferences] = user ? await Promise.all([

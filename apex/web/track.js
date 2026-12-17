@@ -49,9 +49,9 @@ function outline(track) {
       </pattern>
     </defs>
     <g fill="none" stroke-linejoin="round">
-      <use href="#course" stroke="#000" stroke-width="32"/>
-      <use href="#course" stroke="#626267" stroke-width="23"/>
-      <use href="#course" stroke="white" stroke-width="16"/>
+      <use href="#course" stroke="#aeb5be" stroke-width="32"/>
+      <use href="#course" stroke="white" stroke-width="27"/>
+      <use href="#course" stroke="#17191d" stroke-width="20"/>
     </g>
     ${direction.map(a=>`<path transform="translate(${a.x} ${a.y}) rotate(${a.angle})"
       fill="#e10600" d="M-15 -8h12L7 0-3 8h-12l10-8z"/>`).join('')}
@@ -59,7 +59,7 @@ function outline(track) {
       <rect x="-26" y="-20" width="52" height="40" rx="5" fill="#e10600"/>
       <rect x="-18" y="-12" width="36" height="24" fill="url(#checks)"/>
     </g>
-    <circle id="position" hidden r="17" stroke="white" stroke-width="6" fill="#e10600"/>
+    <circle id="position" hidden r="21" stroke="white" stroke-width="7" fill="currentColor"/>
   `;
 }
 
@@ -81,11 +81,28 @@ export function displayTrack(id, length) {
 }
 
 export function showPosition(sample) {
+  const { distance, length, lap, sector, ms } = sample;
+  const unavailable = sample.spectator ? 'Spectating' : sample.status === 0 ? 'In garage' :
+    sample.pit ? 'Pit lane' : null;
+  const state = unavailable || (sample.paused ? 'Paused' : 'Live timing');
+  el('map-state').textContent = state;
+  const seconds = String(Math.floor(ms/1000)%60).padStart(2,'0');
+  el('map-time').textContent = Math.floor(ms/60000)+':'+seconds+'.'+String(ms%1000).padStart(3,'0');
+  el('map-lap').textContent = 'Lap '+lap+' · S'+sector+' · '+Math.round(distance)+' m';
+
   const path = el('course'), marker = el('position');
-  if (!marker || !path?.getTotalLength) return;
-  const fraction = sample.distance/sample.length;
-  marker.toggleAttribute('hidden',sample.pit || sample.status === 0 || fraction < 0 || fraction > 1);
-  const p = path.getPointAtLength(fraction*path.getTotalLength());
+  // Negative lap distances locate the car before the timing line. The receiver
+  // also allows up to ten metres beyond the line as the game rolls the lap over.
+  const valid = length > 0 && Number.isFinite(distance) && distance >= -length && distance <= length+10;
+  const visible = !unavailable && valid && !!path?.getTotalLength;
+  el('car-key').hidden = !visible;
+  marker?.toggleAttribute('hidden',!visible);
+  if (!visible) {
+    el('car-key').open = false;
+    return;
+  }
+  const metres = distance < 0 ? distance+length : distance%length;
+  const p = path.getPointAtLength(metres/length*path.getTotalLength());
   marker.setAttribute('cx',p.x);
   marker.setAttribute('cy',p.y);
 }

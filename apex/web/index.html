@@ -24,20 +24,25 @@
         <form id="login-form" method="post">
           <div class="label">Driver account</div>
           <h2 id="access-title">Sign in</h2>
-          <p>Use your ApexAI account. No PlayStation credentials required.</p>
+          <p id="login-info">Use your ApexAI account. No PlayStation credentials required.</p>
           <label id="name-field" hidden>Driver name
             <input id="account-name" name="name" autocomplete="nickname" maxlength="32" disabled>
           </label>
-          <label>Email address
+          <label id="email-field">Email address
             <input type="email" name="email" id="email" autocomplete="email" maxlength="254" required>
           </label>
-          <label>Password
+          <label id="password-field">Password
             <input type="password" name="password" id="password" autocomplete="current-password" maxlength="128" required>
           </label>
           <small hidden id="password-hint">Use at least 12 characters.</small>
+          <label id="code-field" hidden>6-digit code
+            <input id="login-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" disabled>
+          </label>
           <p id="auth-error" role="alert"></p>
           <button id="submit-login" type="submit" disabled>Sign in</button>
           <button id="switch-login" type="button">Create an account</button>
+          <button id="resend-code" type="button" hidden>Resend code</button>
+          <button id="change-email" type="button" hidden>Change email</button>
           <div id="providers"></div>
         </form>
       </div>
@@ -131,7 +136,20 @@
           <p id="track-detail"></p>
         </div>
         <svg id="outline" role="img" aria-label="Circuit layout"></svg>
-        <div class="key"><i></i>Start / finish</div>
+        <div class="map-timing">
+          <span class="label" id="map-state">Live timing</span>
+          <strong id="map-time"></strong>
+          <span id="map-lap"></span>
+        </div>
+        <div class="key">
+          <details id="car-key" hidden>
+            <summary title="Change car color" aria-label="Your car color">Your car</summary>
+            <fieldset id="car-colors">
+              <legend>Car color · <span id="color-name"></span></legend>
+            </fieldset>
+          </details>
+          <i></i>Start / finish
+        </div>
         <a class="credits" href="/credits.txt" target="_blank" rel="noopener">Map credits</a>
       </section>
       <div class="heading">
