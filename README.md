@@ -32,6 +32,24 @@ use **Forget device** and repeat the check. See [receiver details and limitation
 Run `npm test` for automated checks. `npm run build` followed by `npm run preview`
 also starts the local receiver. A static file host cannot receive UDP.
 
-The previous simulator source remains in the repository outside the product build.
+## Project history
+
+ApexAI grew out of Apex Racing, a browser-based racing simulator prototype
+with Formula One, GT3 and NASCAR-inspired cars. The simulator source remains
+outside the current product build. To read the original simulator design and
+roadmap, run `git show 13534da:README.md`.
+
+## Credits
+
 Circuit outlines are adapted from Tomislav Bacinger's f1-circuits. Country flags
 use flag-icons. See [asset credits](apex/web/public/credits.txt).
+
+## Author
+
+**Syed Ammar Hassan**
+
+Computer Science — University of Central Florida
+
+## Disclaimer
+
+ApexAI is an independent educational software engineering project and is not affiliated with Formula One, NASCAR, FIA or any vehicle manufacturer. Third-party vehicle models, branding and circuit assets must be appropriately licensed.
