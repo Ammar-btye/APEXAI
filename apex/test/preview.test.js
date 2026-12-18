@@ -30,12 +30,19 @@ test('online preview works without a receiver, shows all layouts and opens the e
     const track = tracks.get(Number(option.value));
     assert.equal(el('venue').textContent,track.name);
     assert.equal(el('engineer-call').textContent,track.name);
+    const [, , width, height] = el('outline').getAttribute('viewBox').split(' ').map(Number);
+    assert.ok(width >= height,track.name+' fits a wide map');
+    assert.ok(el('outline').querySelector('.circuit-layer').contains(el('position')));
     const path = el('course').getAttribute('d');
     assert.match(path,/^M.*Q.*Z$/);
     assert.doesNotMatch(path,/NaN|undefined/);
     paths.add(path);
   }
   assert.equal(paths.size,27);
+  Object.defineProperties(el('outline'),{clientHeight:{value:500},clientWidth:{value:320}});
+  displayTrack(29);
+  const [, , width, height] = el('outline').getAttribute('viewBox').split(' ').map(Number);
+  assert.ok(height > width,'Jeddah stays vertical in a portrait map');
   displayTrack(999);
   assert.equal(el('course'),null);
   assert.match(el('track-detail').textContent,/unavailable/);

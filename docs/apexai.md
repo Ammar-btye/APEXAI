@@ -178,7 +178,7 @@ in a second tab. Leave the dashboard open to receive telemetry. The Features tab
 uses the same session and clears its data on disconnect. Opening the URL directly
 shows connection instructions. You can also open **Car setup** beside Garage
 during Time Trial or qualifying. The live
-dashboard and Features tab share the same report.
+dashboard and the engineer's “Setup advice” answer share the same report.
 Garage → **Car setup for this run** shows the decoded front and rear wings,
 both differentials, brake pressure, front brake bias and engine braking.
 These values are stored with the run when the player setup packet is available.
@@ -199,6 +199,29 @@ Older runs with only a fingerprint cannot show the settings.
 These are experiments based on timing and driver inputs. The app cannot
 infer wheelspin or the cause of a time loss from these signals alone. It
 never sends settings to the game.
+
+## Driver questions
+
+Open **AI Engineer** during a paired flying lap. Press M to enable spoken
+replies with a local English voice. Select **Talk** for a single question,
+or type and press **Ask**. The microphone requires a browser that supports
+on-device US English recognition. If offered, install the language pack
+before driving. The app does not switch to cloud recognition.
+
+- A small nearest-example classifier runs in the browser. Speed, gear, RPM,
+  pedals, lap, sector and lap times use current session data. A sample older
+  than 500 ms is unavailable. Radio checks, gears and sectors have preloaded
+  audio. Other responses use local speech synthesis.
+- Ask “Where did I lose time?” after completing a valid reference and a
+  comparison lap. The companion sends the question and up to six measured
+  observations to Qwen via Ollama on 127.0.0.1:11434. It only accepts a
+  selection from those observations. To enable ranking, run Ollama with
+  `qwen3:4b-instruct` installed. If unavailable, busy or timed out, the
+  dashboard shows the slowest relative zone from that set.
+- The timing display starts at the browser's speech-end event, final transcript
+  if speech-end was unavailable, or manual submission. Playback start is a
+  browser event. Actual microphone-to-speaker latency requires a device test.
+  A 200 ms goal applies to quick calls only.
 
 ## Verification
 

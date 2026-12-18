@@ -1,3 +1,4 @@
+import { selectObservation } from './analyst.js';
 import { createSocket } from 'node:dgram';
 import { networkInterfaces } from 'node:os';
 import { randomUUID, createHash } from 'node:crypto';
@@ -214,6 +215,7 @@ function receiver(store,send,owners) {
 
 export function bridge(file,users=accounts()) {
   const store = registry(file);
+  let analyzing = false;
   const channels = new Map(), owners = new Set();
   function revoke(id) {
     for (const ch of channels.values()) if (ch.session.id === id) ch.end();
@@ -226,7 +228,7 @@ export function bridge(file,users=accounts()) {
     }
     const path = req.url.split('?')[0];
     const auth = path.startsWith('/api/auth/');
-    if (!auth && !['/telemetry','/pairing','/account'].includes(path)) return next();
+    if (!auth && !['/telemetry','/pairing','/account','/analysis'].includes(path)) return next();
     const origin = localOrigin(req);
     const callback = path === '/api/auth/callback/apple' && req.headers.origin === 'https://appleid.apple.com';
     if (!origin || (!callback && (req.headers.origin || req.method === 'POST') && req.headers.origin !== origin))
@@ -257,11 +259,22 @@ export function bridge(file,users=accounts()) {
         req.setEncoding('utf8');
         for await (const chunk of req) {
           raw += chunk;
-          if (raw.length > (path === '/pairing' ? 1024 : 8*1024*1024))
+          if (raw.length > (path === '/account' ? 8*1024*1024 : path === '/analysis' ? 4096 : 1024))
             return res.writeHead(413).end();
         }
         const body = JSON.parse(raw);
         if (!await users.valid(session)) return res.writeHead(401).end();
+        if (path === '/analysis') {
+          if (analyzing) return json({index:null});
+          analyzing = true;
+          const controller = new AbortController();
+          res.once('close',()=>controller.abort());
+          try {
+            const index = await selectObservation(body,controller.signal).catch(()=>null);
+            if (!res.destroyed) json({index});
+          } finally { analyzing = false; }
+          return;
+        }
         if (path === '/account') {
           const data = await users.action(user.id,body);
           return data ? json(data) : res.writeHead(403).end('Invalid profile or request');

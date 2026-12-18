@@ -1,5 +1,6 @@
 import './car-color.js';
 import { featurePublisher, featureSnapshot } from './features-channel.js';
+import { setupRadio } from './radio.js';
 import { setupCoach } from '../setup-coach.js';
 import { renderSetupPanel } from './setup-panel.js';
 import { LiveSession, identity } from '../live.js';
@@ -26,15 +27,21 @@ const voice = new Voice(synth, text => {
   return line;
 });
 voice.level = 0;
+let receivedAt = 0;
+const questions = setupRadio(radio,()=>({
+  s:performance.now()-receivedAt < 500 ? latest : null,run
+}),voice);
+el('engineer').addEventListener('click',questions.warm);
 
 function silence() {
   last = null;
   clearTimeout(expires);
-  voice.stop();
+  if (!voice.active?.radio) voice.stop();
   el('message').textContent = '';
 }
 function disconnect(reason) {
   features.clear();
+  questions.reset();
   renderSetupPanel(null);
   el('car-key').open = false;
   if (radio.open) radio.close();
@@ -76,6 +83,7 @@ function refresh(savedLap) {
 
 function receive(s) {
   if (enableVoice && !voice.level && localVoice()) {
+    questions.warm();
     voice.level = level;
     el('mute').textContent = 'Mute · M';
   }
@@ -84,6 +92,7 @@ function receive(s) {
   const changed = !run || run.key !== identity(s) || run.record.conditions !== s.conditions ||
     run.record.setup !== s.setup;
   if (changed) {
+    questions.reset();
     if (el('instructions').open) el('instructions').close();
     el('preview-link').hidden = true;
     displayTrack(s.track,s.length);
@@ -120,6 +129,8 @@ function receive(s) {
       (last.event.text === 'Brake' && s.brake > .1) ||
       (last.event.priority === 1 && s.brake > .1))) silence();
   if (s.status === 0 && latest?.status !== 0) openGarage();
+  if (inactive && voice.active?.radio) voice.stop();
+  receivedAt = performance.now();
   latest = s;
   showPosition(s);
   el('lap').textContent = 'Lap '+s.lap+' · S'+s.sector+(s.valid?'':' · Invalid');
@@ -135,7 +146,8 @@ function receive(s) {
   for (const event of events) {
     last = { event, expires: performance.now()+event.seconds*1000 };
     el('message').textContent = event.text;
-    voice.play(event);
+    if (event.priority===3 && questions.listening()) questions.reset();
+    if (!questions.listening()) voice.play(event);
     clearTimeout(expires);
     expires = setTimeout(silence,event.seconds*1000);
   }
@@ -172,6 +184,7 @@ el('mute').onclick = () => {
   }
   voice.level = voice.level ? 0 : level;
   enableVoice = !!voice.level;
+  if (enableVoice) questions.warm();
   savePreferences();
   el('mute').textContent = voice.level ? 'Mute · M' : 'Enable voice · M';
 };

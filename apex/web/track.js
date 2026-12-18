@@ -10,6 +10,25 @@ for (const [id,base] of [[39,7],[40,17],[41,26]]) {
 const el = id => document.getElementById(id);
 const midpoint = (a,b) => a.map((v,i)=>Math.round((v+b[i])/2));
 
+// Keep telemetry in course coordinates. Rotate all visible geometry together
+// when the viewport and the circuit have different long axes.
+function fitMap(map, wide) {
+  const layer = map.querySelector('.circuit-layer');
+  if (!layer) return;
+  const [w,h] = map.dataset.bounds.split(' ').map(Number);
+  const rotate = wide !== (w > h);
+  const [width,height] = rotate ? [h,w] : [w,h];
+  layer.setAttribute('transform',rotate ? 'translate('+h+' 0) rotate(90)' : 'rotate(0)');
+  map.setAttribute('viewBox',[-35,-35,width+70,height+70].join(' '));
+}
+
+const mapObserver = typeof ResizeObserver === 'undefined' ? null :
+  new ResizeObserver(entries => {
+    for (const {target,contentRect} of entries) {
+      fitMap(target, contentRect.width >= contentRect.height);
+    }
+  });
+
 function outline(track) {
   // Rotate the Melbourne outline to put the pit straight along the bottom.
   const points = track.points.slice(0,-1).map(([x,y]) => track.id === 0 ? [x+y,y-x] : [x,y]);
@@ -37,7 +56,7 @@ function outline(track) {
     direction.push(a);
   }
   const map = el('outline');
-  map.setAttribute('viewBox',[-45,-45,width*scale+90,height*scale+90].join(' '));
+  map.dataset.bounds = [width*scale,height*scale].join(' ');
   map.setAttribute('aria-label',track.name+' circuit layout with start and finish');
   // All geometry is numeric and bundled with the app.
   map.innerHTML = `
@@ -48,6 +67,7 @@ function outline(track) {
         <path d="M0 0h6v6H0zM6 6h6v6H6z" fill="black"/>
       </pattern>
     </defs>
+    <g class="circuit-layer">
     <g fill="none" stroke-linejoin="round">
       <use href="#course" stroke="#aeb5be" stroke-width="32"/>
       <use href="#course" stroke="white" stroke-width="27"/>
@@ -60,7 +80,10 @@ function outline(track) {
       <rect x="-18" y="-12" width="36" height="24" fill="url(#checks)"/>
     </g>
     <circle id="position" hidden r="21" stroke="white" stroke-width="7" fill="currentColor"/>
+    </g>
   `;
+  fitMap(map,!map.clientHeight || map.clientWidth >= map.clientHeight);
+  mapObserver?.observe(map);
 }
 
 export function displayTrack(id, length) {

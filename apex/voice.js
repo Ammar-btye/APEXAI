@@ -7,6 +7,7 @@ export class Voice {
 
   stop() {
     clearTimeout(this.timer);
+    this.active?.clip?.pause();
     this.active = null;
     this.synth?.cancel();
   }
@@ -16,15 +17,31 @@ export class Voice {
         event.seconds < event.text.split(' ').length * .36 + .4 ||
         this.active?.priority > event.priority) return;
     this.stop();
-    const line = this.make(event.text);
     this.active = event;
-    line.onend = line.onerror = () => {
+    const finish = () => {
       if (this.active === event) {
         clearTimeout(this.timer);
         this.active = null;
       }
     };
+    const started = () => { if (this.active === event) event.onStart?.(); };
+    const synthesize = () => {
+      if (this.active !== event) return;
+      const line = this.make(event.text);
+      line.onstart = started;
+      line.onend = finish;
+      line.onerror = () => {
+        if (this.active === event) event.onError?.();
+        finish();
+      };
+      this.synth.speak(line);
+    };
     this.timer = setTimeout(() => this.stop(), event.seconds * 1000);
-    this.synth.speak(line);
+    if (event.clip) {
+      event.clip.currentTime = 0;
+      event.clip.onplaying = started;
+      event.clip.onended = finish;
+      event.clip.play().catch(synthesize);
+    } else synthesize();
   }
 }
