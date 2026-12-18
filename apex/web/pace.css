@@ -1,0 +1,5 @@
+#pace { margin-top:20px }
+#pace-pattern { font-size:19px }
+#lap-times { list-style:none; margin:12px 0 0; padding:0 }
+#lap-times li { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; font:600 13px var(--mono); padding:9px 0; border-bottom:1px solid var(--border) }
+#lap-times small { text-align:right; color:var(--muted) }

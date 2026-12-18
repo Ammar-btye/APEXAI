@@ -76,6 +76,8 @@ test('dashboard remains gated until telemetry arrives, gives in-lap feedback and
   for (let i=0;i<=8;i++) send({sample:{...sample,ms:i*50,distance:i*2},sent:Date.now()});
   assert.equal(el('live').hidden,false);
   assert.equal(el('message').textContent,'Brake and throttle overlap');
+  assert.ok(el('setup-message').textContent);
+  assert.equal(el('setup-coach').hidden,false);
   assert.equal(el('preview-link').hidden,true);
   assert.equal(el('flag').dataset.country,'br');
   assert.match(el('venue').textContent,/Interlagos/);
@@ -87,10 +89,17 @@ test('dashboard remains gated until telemetry arrives, gives in-lap feedback and
   assert.equal(el('engineer-call').textContent,'Brake and throttle overlap');
   assert.equal(loadSessions(localStorage).length,0);
   assert.ok(lines>0);
+  const settings = {...sample,setup:'setup-a',ms:500,distance:25};
+  send({sample:{...settings,paused:true},sent:Date.now()});
+  assert.equal(el('setup-status').textContent,'Waiting for setup');
+  send({sample:{...settings,carSetup:{onThrottle:65,offThrottle:50}},sent:Date.now()});
+  assert.equal(el('setup-status').textContent,'Collecting laps');
+  assert.match(el('garage-view').textContent,/On-throttle differential65%/);
   el('garage').click();
   await new Promise(resolve=>setTimeout(resolve,2100));
   assert.equal(el('live').hidden,true);
   assert.equal(radio.open,false);
+  assert.equal(el('setup-coach').hidden,true);
   assert.equal(el('preview-link').hidden,false);
   assert.equal(el('message').textContent,'');
   send({sample,sent:Date.now()});

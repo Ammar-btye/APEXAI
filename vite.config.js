@@ -24,7 +24,7 @@ export default defineConfig({
   build: {
     outDir: '../../dist', emptyOutDir: true,
     rollupOptions: {
-      input: ['index.html', 'online.html'].map(file =>
+      input: ['index.html', 'online.html', 'features.html'].map(file =>
         fileURLToPath(new URL('./apex/web/' + file, import.meta.url))),
     },
   },

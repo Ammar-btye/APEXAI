@@ -1,4 +1,7 @@
 import './car-color.js';
+import { featurePublisher, featureSnapshot } from './features-channel.js';
+import { setupCoach } from '../setup-coach.js';
+import { renderSetupPanel } from './setup-panel.js';
 import { LiveSession, identity } from '../live.js';
 import { accountAction, signIn } from './account.js';
 import { Voice } from '../voice.js';
@@ -9,6 +12,8 @@ import { connectDriver } from './pairing.js';
 
 const el = id => document.getElementById(id);
 const radio = setupEngineer();
+const features = featurePublisher(window);
+el('features').onclick = features.open;
 el('guide').onclick = () => el('instructions').showModal();
 let enableVoice = false;
 let driver, sessions = [];
@@ -29,6 +34,8 @@ function silence() {
   el('message').textContent = '';
 }
 function disconnect(reason) {
+  features.clear();
+  renderSetupPanel(null);
   el('car-key').open = false;
   if (radio.open) radio.close();
   el('preview-link').hidden = false;
@@ -98,8 +105,16 @@ function receive(s) {
     el('circuit').textContent = tracks.get(s.track)?.name ?? run.record.circuit;
     el('mode').textContent = (s.mode === 18?'Time Trial':s.mode>=5 && s.mode<=14?'Qualifying':'F1 25')+' / '+s.conditions;
   }
+  // A run can start paused, with a fingerprint but no decoded settings.
+  const setupArrived = !run.record.carSetup && !!s.carSetup;
+  if (setupArrived) run.record.carSetup = s.carSetup;
   const {events,completed,inactive} = run.ingest(s);
-  if (changed || completed) refresh(completed);
+  if (changed || completed || setupArrived) {
+    run.setupReport = setupCoach(run.record, run.record.carSetup);
+    renderSetupPanel(run.setupReport);
+    refresh(completed);
+  }
+  features.publish(featureSnapshot(run,s,el('circuit').textContent,driver.name));
   if (last && (inactive || latest?.lap !== s.lap || latest.ms > s.ms ||
       (last.event.text === 'Shift up' && (latest.gear !== s.gear || s.throttle < .9)) ||
       (last.event.text === 'Brake' && s.brake > .1) ||

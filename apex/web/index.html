@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ApexAI · Live performance engineer</title>
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./setup-panel.css">
+  <link rel="stylesheet" href="./pace.css">
 </head>
 <body>
   <main id="pit-wall">
@@ -53,6 +55,7 @@
       <small class="status" id="status">Offline</small>
       <span id="account-label"></span>
       <a class="page-link" href="/online.html" id="preview-link">Online preview <span aria-hidden="true">↗</span></a>
+      <button id="features" title="Open live setup recommendations in a new tab">Features <span aria-hidden="true">↗</span></button>
       <nav hidden id="nav" aria-label="Dashboard">
         <button id="switch-driver">Switch driver</button>
         <button id="unpair">Forget device</button>
@@ -157,7 +160,10 @@
         <div class="label">Session overview</div>
         <h1 id="circuit"></h1>
       </div>
-      <button id="garage" aria-keyshortcuts="g">Garage · G</button>
+      <div class="controls">
+        <a id="setup-link" href="#setup-coach" hidden>Car setup ↓</a>
+        <button id="garage" aria-keyshortcuts="g">Garage · G</button>
+      </div>
     </div>
     <section class="grid" aria-label="Live telemetry">
       <article class="telemetry">
@@ -186,6 +192,39 @@
           <button id="intensity" aria-keyshortcuts="c">Full · C</button>
           <button id="repeat" aria-keyshortcuts="r">Repeat · R</button>
         </div>
+      </article>
+      <article id="setup-coach" aria-labelledby="setup-title" tabindex="-1" hidden>
+        <div class="row">
+          <h2 id="setup-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 7h4m6 0h10M2 17h10m6 0h4"/>
+              <circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
+            </svg>
+            Car setup
+          </h2>
+          <span id="setup-status" class="label"></span>
+        </div>
+        <div id="pace" hidden>
+          <h3>Detected pattern</h3>
+          <strong id="pace-pattern"></strong>
+          <ol id="lap-times"></ol>
+        </div>
+        <p id="setup-message" role="status"></p>
+        <div id="setup-experiment" hidden>
+          <div class="setup-values">
+            <h3 id="setup-setting"></h3>
+            <dl>
+              <div><dt>Current</dt><dd id="setup-current"></dd></div>
+              <div><dt>Try</dt><dd id="setup-suggested"></dd></div>
+            </dl>
+          </div>
+          <div class="setup-notes">
+            <h3>What we measured</h3><p id="setup-evidence"></p>
+            <h3>Trade-off</h3><p id="setup-reason"></p>
+            <h3>How to test</h3><p id="setup-test"></p>
+          </div>
+        </div>
+        <p class="setup-guidance">Time Trial and qualifying only. Apply changes manually in the F1 25 garage.</p>
       </article>
       <article class="graph">
         <div class="row">

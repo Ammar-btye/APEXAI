@@ -171,6 +171,35 @@ History is for review. New game sessions establish their own reference.
 Storage quota failures are displayed. Fixture generators and replay tools
 are isolated from the dashboard and serve development tests only.
 
+## Car setup
+
+Choose **Features** from the signed-in dashboard to open a live setup comparison
+in a second tab. Leave the dashboard open to receive telemetry. The Features tab
+uses the same session and clears its data on disconnect. Opening the URL directly
+shows connection instructions. You can also open **Car setup** beside Garage
+during Time Trial or qualifying. The live
+dashboard and Features tab share the same report.
+Garage → **Car setup for this run** shows the decoded front and rear wings,
+both differentials, brake pressure, front brake bias and engine braking.
+These values are stored with the run when the player setup packet is available.
+Older runs with only a fingerprint cannot show the settings.
+
+1. Complete a valid reference lap, then two valid comparison laps on the same
+   setup in the same weather. Laps with telemetry gaps are excluded. A new best
+   changes the reference, so collect two comparisons against that best.
+2. The coach checks for at least 100 ms lost over each full lap and in the same measured zone on both
+   comparison laps. If you picked up throttle more than 10 m later both times,
+   it can suggest trying five percentage points less on-throttle differential.
+   Two or more additional steering reversals under braking on both laps can
+   instead suggest five points more off-throttle differential.
+3. Test a single change manually in F1 25. Keep tyres, fuel and weather similar.
+   Compare the median of three clean laps before and after. Changing setup
+   starts a new run. Your previous run remains available in the garage.
+
+These are experiments based on timing and driver inputs. The app cannot
+infer wheelspin or the cause of a time loss from these signals alone. It
+never sends settings to the game.
+
 ## Verification
 
 Tests exercise the binary decoder, UDP loopback through the local HTTP

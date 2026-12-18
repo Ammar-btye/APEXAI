@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Features · Live car setup · ApexAI</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./features.css">
+  <link rel="stylesheet" href="./pace.css">
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="/" aria-label="ApexAI home"><svg viewBox="0 0 67 36" aria-hidden="true"><path fill="currentColor" d="M0 34 27 2h12L12 34zm19 0L44 2h10l12 32H39l7-9h5l-3-9-15 18z"/></svg>APEX<span>AI</span></a>
+    <span id="connection" class="status" role="status">Waiting for telemetry</span>
+    <a href="/" id="dashboard-link" class="page-link"><span aria-hidden="true">←</span> Dashboard</a>
+  </header>
+  <main>
+    <div class="page-title">
+      <div class="label">Features / F1 25</div>
+      <h1>Live car setup</h1>
+    </div>
+    <section id="demo-controls" hidden aria-label="Simulated lap playback">
+      <span id="demo-stage" role="status"></span>
+      <button id="advance">Next lap</button>
+      <button id="restart">New simulated run</button>
+    </section>
+    <section id="waiting" aria-labelledby="waiting-title">
+      <div>
+        <svg viewBox="0 0 72 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 25h15l8-19 12 36 10-26 7 9h8"/><circle cx="66" cy="25" r="4"/>
+        </svg>
+        <h2 id="waiting-title">Waiting for your dashboard</h2>
+        <p id="waiting-message">Open Features from your paired dashboard and leave that tab running. Your setup and lap comparisons will appear here automatically.</p>
+        <a class="demo-link" href="/features.html?demo">Try simulated laps →</a>
+      </div>
+      <ol>
+        <li>Pair your PC or PS5 in ApexAI.</li>
+        <li>Start Time Trial or qualifying in F1 25.</li>
+        <li>Set a valid reference lap and complete two comparison laps with the same setup and weather.</li>
+      </ol>
+    </section>
+    <div id="features-live" hidden>
+      <section class="context" aria-label="Live session">
+        <dl>
+          <div><dt>Circuit</dt><dd id="circuit">—</dd></div>
+          <div><dt>Driver</dt><dd id="driver">—</dd></div>
+          <div><dt>Session</dt><dd id="mode">—</dd></div>
+          <div><dt>Weather</dt><dd id="conditions">—</dd></div>
+          <div><dt>On track</dt><dd id="lap">—</dd></div>
+        </dl>
+      </section>
+      <div class="workspace">
+        <section class="advice" aria-labelledby="advice-title">
+          <div class="row">
+            <h2 id="advice-title">Recommendation</h2>
+            <span id="setup-status" class="label"></span>
+          </div>
+          <div id="pace" hidden>
+            <h3>Detected pattern</h3>
+            <strong id="pace-pattern"></strong>
+            <ol id="lap-times"></ol>
+          </div>
+          <p id="setup-message" role="status"></p>
+          <div id="setup-experiment" hidden>
+            <div class="comparison">
+              <h3 id="setup-setting"></h3>
+              <dl>
+                <div><dt>Current</dt><dd id="setup-current"></dd></div>
+                <div><dt>Try</dt><dd id="setup-suggested"></dd></div>
+              </dl>
+            </div>
+            <div class="evidence">
+              <h3>What we measured</h3><p id="setup-evidence"></p>
+              <h3>Trade-off</h3><p id="setup-reason"></p>
+              <h3>How to test</h3><p id="setup-test"></p>
+            </div>
+          </div>
+          <div class="progress">
+            <div class="row"><label class="label" for="lap-progress">Comparable laps</label><strong id="lap-count">0 / 3</strong></div>
+            <progress id="lap-progress" value="0" max="3"></progress>
+            <p>One reference lap and two valid comparisons count toward this total. A new best lap resets the comparison.</p>
+          </div>
+        </section>
+        <section class="settings-card" aria-labelledby="settings-title">
+          <h2 id="settings-title">Setup comparison</h2>
+          <table aria-labelledby="settings-title">
+            <thead><tr><th scope="col">Setting</th><th scope="col">Current</th><th scope="col">Try</th></tr></thead>
+            <tbody id="settings-body">
+              <tr data-setting="frontWing"><th scope="row">Front wing</th><td class="current">—</td><td class="suggested">—</td></tr>
+              <tr data-setting="rearWing"><th scope="row">Rear wing</th><td class="current">—</td><td class="suggested">—</td></tr>
+              <tr data-setting="onThrottle"><th scope="row">On-throttle differential</th><td class="current">—</td><td class="suggested">—</td></tr>
+              <tr data-setting="offThrottle"><th scope="row">Off-throttle differential</th><td class="current">—</td><td class="suggested">—</td></tr>
+              <tr data-setting="brakePressure"><th scope="row">Brake pressure</th><td class="current">—</td><td class="suggested">—</td></tr>
+              <tr data-setting="brakeBias"><th scope="row">Front brake bias</th><td class="current">—</td><td class="suggested">—</td></tr>
+              <tr data-setting="engineBraking"><th scope="row">Engine braking</th><td class="current">—</td><td class="suggested">—</td></tr>
+            </tbody>
+          </table>
+          <p>Only differential settings receive recommendations. A dash in the Try column means no change is suggested.</p>
+        </section>
+      </div>
+    </div>
+    <footer>Apply changes manually in the F1 25 garage. ApexAI reads telemetry and never changes your car.</footer>
+  </main>
+  <script type="module" src="./features.js"></script>
+</body>
+</html>

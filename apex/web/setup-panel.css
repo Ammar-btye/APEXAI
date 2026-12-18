@@ -1,0 +1,25 @@
+#setup-link { font-weight:750; font-size:14px; padding:10px 6px }
+#setup-link:hover { text-decoration:underline }
+#setup-coach { grid-column:1/-1; scroll-margin-block-start:16px; overflow-wrap:anywhere }
+#setup-title { display:flex; align-items:center; gap:10px }
+#setup-title svg { width:22px; fill:none; stroke:var(--accent); stroke-width:2; stroke-linecap:round }
+#setup-status { color:var(--accent); font-size:11px }
+#setup-message { margin-top:12px; color:var(--ink); font-weight:650 }
+#setup-experiment {
+  display:grid; grid-template-columns:minmax(220px,1fr) 2fr; gap:clamp(18px,3vw,42px);
+  margin-top:20px; align-items:start;
+}
+.setup-values { padding:20px; background:#f5f6f8; border-radius:6px }
+.setup-values h3 { color:var(--ink); font:750 17px/1.4 'Manrope Variable',sans-serif; text-transform:none; letter-spacing:normal }
+.setup-values dl { display:grid; grid-template-columns:1fr 1fr; margin-top:18px }
+.setup-values dl div + div { padding-left:16px; border-left:1px solid var(--border) }
+.setup-values dd { margin-top:4px; font:700 clamp(30px,3vw,44px)/1.1 var(--display) }
+#setup-suggested { color:var(--accent) }
+.setup-notes h3 { margin-bottom:4px; color:var(--muted) }
+.setup-notes p { color:var(--ink); line-height:1.6 }
+.setup-notes p + h3 { margin-top:14px }
+.setup-guidance { font-size:13px; margin-top:16px; padding-top:14px; border-top:1px solid var(--border) }
+@media (max-width:700px) {
+  #setup-experiment { grid-template-columns:1fr }
+  .setup-values { padding:16px }
+}

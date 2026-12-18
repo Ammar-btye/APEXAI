@@ -1,0 +1,69 @@
+main { margin:0 var(--gutter); overflow-wrap:anywhere }
+.page-title { margin:clamp(26px,4vw,54px) 0 24px }
+.page-title .label,#setup-status { color:var(--accent) }
+h1,h2 { text-transform:uppercase; font:italic 800 clamp(46px,5vw,72px)/1 var(--display) }
+h1 { margin-top:7px; letter-spacing:-.02em }
+h2 { font-size:clamp(24px,2vw,32px) }
+h2::before {
+  content:''; display:inline-block; background:var(--red); width:6px;
+  height:.76em; transform:skew(-20deg); margin:0 12px 0 3px;
+}
+#waiting,.workspace { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:24px }
+#waiting {
+  min-height:0; align-items:center; padding:clamp(24px,5vw,64px);
+  background:linear-gradient(112deg,#f5f6f8 55%,#eef0f3 55%);
+  border-top:3px solid var(--red); border-radius:0 0 10px 10px;
+}
+#waiting svg { width:60px; margin-bottom:26px; color:var(--accent) }
+#waiting p { margin-top:14px; max-width:46ch; color:var(--muted) }
+#waiting ol { list-style:decimal-leading-zero; padding-left:3em; margin:0 }
+#waiting li { padding-left:6px; font-weight:650 }
+#waiting li::marker { font:700 14px var(--mono) }
+#waiting li+li { margin-top:16px }
+.context dl { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr auto; gap:20px; padding:18px 0; border-block:1px solid var(--border) }
+.context dd { font-size:clamp(15px,1.5vw,19px); font-weight:800; margin-top:5px }
+.workspace { margin-top:24px; align-items:start }
+.workspace section { padding:clamp(18px,2.5vw,32px); border:1px solid var(--border); border-radius:10px; box-shadow:0 4px 18px #151a200a }
+#setup-message { margin:15px 0 0; font-size:17px; font-weight:650 }
+.comparison { margin-top:20px; border-radius:8px; padding:22px; background:#f4f5f7 }
+#setup-setting { font:800 18px/1.3 'Manrope Variable',sans-serif; letter-spacing:normal; text-transform:none; color:var(--ink) }
+.comparison dl { display:grid; grid-template-columns:1fr 1fr; margin-top:20px }
+.comparison dl div+div { border-left:1px solid #c6cbd2; padding-left:20px }
+.comparison dd { font:700 clamp(40px,5vw,76px)/1 var(--display); margin-top:4px }
+#setup-suggested,.changed .suggested { color:var(--accent) }
+.evidence h3 { margin:20px 0 5px }
+.progress { margin-top:22px; padding-top:18px; border-top:1px solid var(--border) }
+#lap-count { font:700 14px var(--mono) }
+progress { display:block; height:12px; margin:9px 0 10px }
+.progress p,.settings-card p { color:var(--muted); font-size:14px }
+table { margin:20px 0; table-layout:fixed }
+th,td { white-space:normal; padding:14px 8px }
+thead th:first-child { width:53% }
+thead th:not(:first-child),td { text-align:right }
+tbody th { font:650 15px/1.4 'Manrope Variable',sans-serif; text-transform:none; letter-spacing:normal }
+td,td:last-child { min-width:0; padding-right:8px; font:700 17px var(--mono) }
+.suggested { color:var(--muted) }
+.changed { background:#fff1ef; box-shadow:inset 3px 0 var(--red) }
+footer { margin-top:28px }
+@media (max-width:940px) {
+  #waiting,.workspace { grid-template-columns:1fr; gap:18px }
+  #waiting { background:#f5f6f8 }
+  #waiting ol { padding-top:20px; border-top:1px solid var(--border) }
+  .context dl { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .context dl div:first-child { grid-column:span 2 }
+}
+@media (max-width:620px) {
+  .mast #connection { display:flex; order:1; width:100%; margin:0; padding:0; border:none }
+  .context dl { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+  .comparison { padding:16px }
+  .comparison dl div+div { padding-left:14px }
+  th,td,td:last-child { padding:12px 5px }
+  thead th:first-child { width:47% }
+  thead th { font-size:10px; letter-spacing:0 }
+  tbody th,td,td:last-child { font-size:13px }
+}
+.demo-link { display:inline-block; margin-top:18px; color:var(--accent); font-weight:800 }
+#demo-controls { display:flex; align-items:center; flex-wrap:wrap; padding:16px; gap:14px; background:#f4f5f7; margin-bottom:20px; border-radius:8px }
+#demo-stage { flex:1 1 190px; font-weight:700 }
+#advance { background:var(--accent); color:white }
+#advance:disabled { opacity:.55; cursor:default }

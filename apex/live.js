@@ -50,7 +50,7 @@ export class LiveSession {
     this.key = identity(s);
     this.record = {id:crypto.randomUUID(),createdAt:new Date().toISOString(),
       source:'live',circuit:s.track === 16 ? 'Interlagos' : 'F1 25 · Track '+s.track,
-      conditions:s.conditions,setup:s.setup, laps:[]};
+      conditions:s.conditions,setup:s.setup,carSetup:s.carSetup ?? null,laps:[]};
     this.engineer = new Engineer([]);
     this.samples = [];
   }
@@ -63,6 +63,16 @@ export class LiveSession {
     const lap = this.engineer.finish(lastMs);
     if (last.s1 && last.s2 && lastMs > last.s1+last.s2)
       lap.sectors = [last.s1,last.s2,lastMs-last.s1-last.s2];
+    // Keep the reference used for this comparison, even when this lap
+    // becomes the new best. Setup trials must not mix different baselines.
+    lap.referenceMs = this.best?.ms ?? null;
+    lap.gap = !!this.gap;
+    for (const corner of lap.corners) {
+      const zone = this.best?.zones.find(z=>z.name === corner.zone);
+      if (!zone) continue;
+      corner.brakeAt = zone.brakeAt;
+      corner.apex = zone.apex;
+    }
     lap.calls = this.calls;
     lap.trace = this.samples.map(s=>[s.ms,Math.round(s.distance*100),s.speedKph,s.brake,s.throttle,s.gear,s.steering]);
     lap.conditions = last.conditions;

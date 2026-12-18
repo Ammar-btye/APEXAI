@@ -29,8 +29,19 @@ export function unpack(p) {
   if (kind === 5) {
     const i = 29+50*player;
     const bytes = p.subarray(i,i+50);
-    if (!bytes.some(Boolean)) return null;
-    return {...header, setup:createHash('sha256').update(bytes).digest('hex').slice(0,16)};
+    // A blank entry explicitly withdraws a previously reported setup.
+    if (!bytes.some(Boolean)) return {...header,setup:null,carSetup:null};
+    const carSetup = {
+      frontWing:bytes[0],rearWing:bytes[1],onThrottle:bytes[2],offThrottle:bytes[3],
+      brakePressure:bytes[26],brakeBias:bytes[27],engineBraking:bytes[28],
+    };
+    // Retain the complete setup fingerprint for reference matching, even
+    // when individual values cannot support a setup recommendation.
+    const setup = createHash('sha256').update(bytes).digest('hex').slice(0,16);
+    const valid = carSetup.frontWing <= 50 && carSetup.rearWing <= 50 &&
+      carSetup.brakePressure > 0 && carSetup.brakeBias > 0 &&
+      Object.values(carSetup).every(value=>value <= 100);
+    return {...header,setup,carSetup:valid ? carSetup : null};
   }
   const i = 29+57*player;
   const distance = p.readFloatLE(i+20);
@@ -61,8 +72,12 @@ export class Feed {
       if (this.info && part.frame <= this.info.frame) {
         if (now-this.updated < 2000) return;
         this.lastFrame = -1;
-        this.pending.clear();
+        this.info = null;
+      }
+      if (!this.info || ['track','length','formula','mode','conditions','spectator'].some(k=>part[k]!==this.info[k])) {
         this.setup = null;
+        this.setupFrom = part.frame;
+        this.pending.clear();
       }
       this.info = part;
       this.updated = now;
@@ -70,7 +85,7 @@ export class Feed {
     }
     if (key !== this.key || now-this.updated > 2000) return;
     if (part.kind === 5) {
-      if (!this.setup || part.frame > this.setup.frame) {
+      if (!this.info.spectator && part.frame >= this.setupFrom && (!this.setup || part.frame > this.setup.frame)) {
         this.setup = part;
         this.setupAt = now;
       }
@@ -86,8 +101,9 @@ export class Feed {
     this.pending.set(part.frame,pair);
     if (!pair[2] || !pair[6] || pair[2].distance > this.info.length+10) return;
     this.lastFrame = part.frame;
+    const setup = this.setup && this.setup.frame <= part.frame && now-this.setupAt < 2000 ? this.setup : null;
     const sample = {...this.info,...pair[2],...pair[6],
-      setup:this.setup && now-this.setupAt < 2000 ? this.setup.setup : null};
+      setup:setup?.setup ?? null,carSetup:this.info.paused ? null : setup?.carSetup ?? null};
     delete sample.kind;
     return sample;
   }

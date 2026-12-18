@@ -36,6 +36,17 @@ function stats(report, session) {
     session.setup ? 'Setup ' + session.setup : null, 'Reference ' + seconds(session.referenceMs)]
     .filter(Boolean).join(' · ')), block('dl', 'stats', ...data.map(([label, value]) =>
     block('div', 'stat', node('dt', label), node('dd', value)))));
+  const setup = session.carSetup;
+  if (setup) {
+    const settings = [
+      ['Front wing',setup.frontWing], ['Rear wing',setup.rearWing],
+      ['On-throttle differential',setup.onThrottle,'%'], ['Off-throttle differential',setup.offThrottle,'%'],
+      ['Brake pressure',setup.brakePressure,'%'], ['Front brake bias',setup.brakeBias,'%'],
+      ['Engine braking',setup.engineBraking,'%']
+    ].filter(([,value])=>Number.isFinite(value));
+    if (settings.length) card.append(node('details',node('summary','Car setup for this run'),
+      table(['Setting','Value'],settings.map(([name,value,unit=''])=>[name,value+unit]))));
+  }
   if (!report.total) card.append(node('p', 'Finish a lap to review this run, or select a saved session.'));
   else if (!report.valid) card.append(node('p', 'No valid laps for comparison.'));
   else card.append(node('p', 'Timing statistics use valid laps. Standard deviation needs at least two.'));
